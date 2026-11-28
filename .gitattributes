@@ -16,3 +16,6 @@ bin/* text eol=lf
 *.sh text eol=lf
 *.rb text eol=lf
 .devcontainer/.bashrc text eol=lf
+
+# Preserve PDF fixture byte offsets across platforms.
+*.pdf binary
