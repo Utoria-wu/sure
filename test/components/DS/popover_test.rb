@@ -29,4 +29,15 @@ class DS::PopoverTest < ViewComponent::TestCase
     error = assert_raises(ArgumentError) { DS::Popover.new(frame_src: "/tag/dropdown") }
     assert_match(/frame_id and frame_src/, error.message)
   end
+
+  test "a repeated row popup can defer its controller and default frame slot" do
+    render_inline(DS::Popover.new(variant: "button", frame_id: "dropdown", frame_src: "/dropdown", defer_controller: true)) do |popover|
+      popover.with_button(text: "Open")
+    end
+
+    assert_selector "[data-deferred-popover='true'][data-ds--popover-frame-src-value='/dropdown']"
+    assert_no_selector "[data-controller='DS--popover']"
+    assert_no_selector "[data-ds--popover-target='frame']", visible: :all
+    assert_no_selector "turbo-frame", visible: :all
+  end
 end

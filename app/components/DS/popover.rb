@@ -40,7 +40,7 @@ class DS::Popover < DesignSystemComponent
   # `<turbo-frame>` is only created (and its `src` fetched) the first time the
   # popover opens. Use it for panels repeated per list row, which are rarely
   # opened.
-  def initialize(variant: "icon", avatar_url: nil, initials: nil, placement: "bottom-end", offset: 12, icon: "more-horizontal", no_padding: false, testid: nil, mobile_fullwidth: true, max_width: nil, aria_label: nil, frame_id: nil, frame_src: nil)
+  def initialize(variant: "icon", avatar_url: nil, initials: nil, placement: "bottom-end", offset: 12, icon: "more-horizontal", no_padding: false, testid: nil, mobile_fullwidth: true, max_width: nil, aria_label: nil, frame_id: nil, frame_src: nil, defer_controller: false)
     @variant = variant.to_sym
     @avatar_url = avatar_url
     @initials = initials
@@ -54,6 +54,7 @@ class DS::Popover < DesignSystemComponent
     @aria_label = aria_label
     @frame_id = frame_id
     @frame_src = frame_src
+    @defer_controller = defer_controller
     @panel_id = "popover-#{SecureRandom.hex(4)}"
 
     raise ArgumentError, "Invalid variant: #{@variant}" unless VARIANTS.include?(@variant)
@@ -62,6 +63,10 @@ class DS::Popover < DesignSystemComponent
 
   def lazy_frame?
     frame_src.present?
+  end
+
+  def defer_controller?
+    @defer_controller && lazy_frame?
   end
 
   # Accessible name for the trigger button. The `:avatar` variant has no
