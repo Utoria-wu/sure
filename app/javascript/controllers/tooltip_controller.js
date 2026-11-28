@@ -19,7 +19,6 @@ export default class extends Controller {
   connect() {
     this._cleanup = null;
     this.boundUpdate = this.update.bind(this);
-    this.startAutoUpdate();
     this.addEventListeners();
   }
 
@@ -40,10 +39,11 @@ export default class extends Controller {
 
   show = () => {
     this.tooltipTarget.style.display = "block";
-    this.update(); // Ensure immediate update when shown
+    this.startAutoUpdate();
   };
 
   hide = () => {
+    this.stopAutoUpdate();
     this.tooltipTarget.style.display = "none";
   };
 
@@ -65,7 +65,6 @@ export default class extends Controller {
   }
 
   update() {
-    // Update position even if not visible, to ensure correct positioning when shown
     computePosition(this.element, this.tooltipTarget, {
       placement: this.placementValue,
       middleware: [

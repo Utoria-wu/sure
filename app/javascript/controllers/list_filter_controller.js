@@ -2,12 +2,26 @@ import { Controller } from "@hotwired/stimulus";
 
 // Basic functionality to filter a list based on a provided text attribute.
 export default class extends Controller {
-  static targets = ["input", "list", "emptyMessage", "recentSection"];
+  static targets = [
+    "input",
+    "list",
+    "emptyMessage",
+    "recentSection",
+    "group",
+    "groupButton",
+  ];
 
   connect() {
     this.inputTarget.focus();
     this.highlightedIndex = -1;
     this.updateAriaActiveDescendant();
+
+    if (this.hasGroupButtonTarget) {
+      this.selectedGroup = this.groupButtonTargets.find(
+        (button) => button.getAttribute("aria-pressed") === "true",
+      )?.dataset.pickerGroup;
+      this.filter();
+    }
 
     this.hostDetails = this.element.closest("details");
     if (this.hostDetails) {
@@ -33,6 +47,11 @@ export default class extends Controller {
     this.filter();
   }
 
+  showGroup(event) {
+    this.selectedGroup = event.currentTarget.dataset.pickerGroup;
+    this.reset();
+  }
+
   filter() {
     // Only a genuinely empty query means "show everything". A non-empty
     // query that normalizes away to "" (e.g. a lone combining mark) must
@@ -40,6 +59,7 @@ export default class extends Controller {
     // it would show every row instead of filtering.
     const rawFilterValue = this.inputTarget.value;
     const filterValue = this.normalize(rawFilterValue);
+    const activeGroup = rawFilterValue ? "" : this.selectedGroup;
     const items = this.listTarget.querySelectorAll(".filterable-item");
     let noMatchFound = true;
 
@@ -62,14 +82,28 @@ export default class extends Controller {
 
     items.forEach((item) => {
       const text = this.normalize(item.getAttribute("data-filter-name"));
+      const inGroup =
+        !activeGroup ||
+        item.closest("[data-picker-group]")?.dataset.pickerGroup === activeGroup;
       const shouldDisplay =
-        rawFilterValue.length === 0 ||
-        (filterValue.length > 0 && text.includes(filterValue));
+        inGroup &&
+        (rawFilterValue.length === 0 ||
+          (filterValue.length > 0 && text.includes(filterValue)));
       item.style.display = shouldDisplay ? "" : "none";
 
       if (shouldDisplay) {
         noMatchFound = false;
       }
+    });
+
+    this.groupButtonTargets.forEach((button) => {
+      button.setAttribute("aria-pressed", button.dataset.pickerGroup === activeGroup);
+    });
+    if (this.hasGroupButtonTarget) this.listTarget.scrollTop = 0;
+
+    this.groupTargets.forEach((group) => {
+      const groupItems = Array.from(group.querySelectorAll(".filterable-item"));
+      group.hidden = groupItems.every((item) => item.style.display === "none");
     });
 
     if (noMatchFound && this.hasEmptyMessageTarget) {

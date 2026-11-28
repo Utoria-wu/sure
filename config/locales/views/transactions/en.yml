@@ -29,6 +29,10 @@ en:
       edit: Edit
       reconcile: Reconcile
       selected: selected
+    transaction_time: Time
+    discount_amount: "Discount"
+    discount_amount_help: "Enter the actual amount paid in the Amount field."
+    discount_summary: "Discount %{amount}"
     form:
       details: Details
       account: Account

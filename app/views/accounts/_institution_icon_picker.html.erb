@@ -1,0 +1,29 @@
+<%# locals: (account:, form:) %>
+<details class="rounded-lg border border-primary p-3" data-controller="institution-icon" data-action="toggle->institution-icon#open">
+  <summary class="cursor-pointer text-sm text-primary">
+    <span class="inline-flex items-center gap-2 align-middle">
+      <% selected = account.selected_institution_icon %>
+      <% preview = account.logo_url %>
+      <%= tag.img src: preview, hidden: preview.blank?, alt: "", class: "w-8 h-8 object-contain rounded-full", data: { institution_icon_target: "preview" } %>
+      <span><%= t("institution_icons.title") %> · <span data-institution-icon-target="label"><%= selected&.fetch("name") || t("institution_icons.auto") %></span></span>
+    </span>
+  </summary>
+  <%= hidden_field_tag "#{form.object_name}[institution_icon_choice]", "", id: nil, data: { institution_icon_target: "choice" } %>
+  <div class="mt-3 space-y-2">
+    <input type="search" class="w-full rounded-lg border border-primary bg-container p-2 text-sm" placeholder="<%= t('institution_icons.search') %>" aria-label="<%= t('institution_icons.search') %>" data-institution-icon-target="search" data-action="input->institution-icon#filter keydown.enter->institution-icon#preventSubmit">
+    <div class="flex items-start gap-2">
+      <div class="flex flex-col gap-1 shrink-0 overflow-y-auto" style="max-width:36%;max-height:18rem">
+        <% %w[fund bank credit recharge investment receivable payable other].each do |group| %>
+          <button type="button" data-action="institution-icon#group" data-group="<%= group %>" data-group-en="<%= t("institution_icons.#{group}", locale: :en) %>" data-group-zh="<%= t("institution_icons.#{group}", locale: :"zh-CN") %>" aria-pressed="<%= group == "fund" %>" class="p-2 rounded-lg text-sm text-left aria-pressed:bg-surface-hover"><%= t("institution_icons.#{group}") %></button>
+        <% end %>
+      </div>
+      <div class="min-w-0 grow overflow-y-auto" style="max-height: 18rem">
+        <div class="grid gap-1" style="grid-template-columns: repeat(auto-fill,minmax(min(100%,5rem),1fr))" data-institution-icon-target="grid"></div>
+        <span hidden data-institution-icon-target="empty" role="status" class="text-sm text-secondary"><%= t("institution_icons.empty") %></span>
+        <button hidden type="button" class="p-2 text-sm" data-institution-icon-target="more" data-action="institution-icon#more"><%= t("institution_icons.more") %></button>
+      </div>
+    </div>
+    <button type="button" class="p-1 text-sm text-secondary" data-action="institution-icon#reset" data-label="<%= t('institution_icons.auto') %>"><%= t("institution_icons.reset") %></button>
+    <span hidden role="alert" data-institution-icon-target="error"><%= t("institution_icons.error") %></span>
+  </div>
+</details>

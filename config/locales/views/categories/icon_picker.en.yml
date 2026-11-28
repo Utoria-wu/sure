@@ -1,0 +1,38 @@
+en:
+  ds:
+    icon_picker:
+      all_icons: All icons
+      group_navigation: Icon categories
+      category_picker_done: Done
+      color_icon: "%{name} · Color"
+      category_search_placeholder: Search icons…
+      groups:
+        food: Food & drink
+        shopping: Shopping & clothing
+        transport: Transport & travel
+        home: Housing & utilities
+        health: Health & personal care
+        family: Family & pets
+        entertainment: Entertainment & sports
+        work: Work, education & tech
+        finance: Income & finance
+        other: Other
+        system: iCost defaults
+        daily: Daily essentials
+        clothing: Clothing
+        digital: Electronics
+        beauty: Beauty
+        travel: Travel
+        pets: Pets
+        education: Education
+        sports: Sports
+        brands: Brands
+        general: General icons
+        emoji_food: Emoji · Food
+        emoji_people: Emoji · People
+        emoji_nature: Emoji · Nature
+        emoji_objects: Emoji · Objects
+        emoji_travel: Emoji · Travel
+        emoji_activities: Emoji · Activities
+        emoji_symbols: Emoji · Symbols
+        legacy: Sure icons

@@ -21,6 +21,7 @@ class CategoriesController < ApplicationController
     return render :locked if Current.family.categories_locked?
 
     @category = Current.family.categories.new color: Category::COLORS.sample
+    @category.lucide_icon = Category::IcostIconCatalog.default_icon || @category.lucide_icon
     set_categories
   end
 

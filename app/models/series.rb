@@ -74,6 +74,25 @@ class Series
     )
   end
 
+  # Unchanged balances on consecutive days share tooltip data. Keep every date
+  # in the plot, but round, format and transmit each distinct reading once.
+  def balance_chart_data
+    readings = []
+    index = {}
+    points = values.map do |point|
+      key = [ point.value, point.trend.current, point.trend.previous ].map do |amount|
+        amount.is_a?(Money) ? [ amount.currency.iso_code, amount.amount ] : amount
+      end
+      key << point.trend.favorable_direction
+      reading = index.fetch(key) do
+        readings << { value: display_amount(point.value), trend: display_trend(point.trend) }
+        index[key] = readings.size - 1
+      end
+      [ point.date, point.date_formatted, reading ]
+    end
+    { trend: { color: trend&.color }, values: points, readings: readings }
+  end
+
   def as_json
     {
       start_date: start_date,

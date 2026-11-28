@@ -18,6 +18,7 @@ export default class extends Controller {
     // Params a drag-selected range drops, such as the page of a list it now
     // filters.
     resetParams: { type: Array, default: [] },
+    retainSvg: { type: Boolean, default: false },
   };
 
   _d3SvgMemo = null;
@@ -49,9 +50,18 @@ export default class extends Controller {
   // display — only pixel density changes.
   _yAxisPadding = 0.12;      // breathing room above and below the series
   _yAxisMinRelSpan = 0.015;  // smallest movement allowed to fill the chart,
-                             // as a fraction of the average balance  
+                             // as a fraction of the average balance
 
   connect() {
+    if (this.retainSvgValue) {
+      // Sidebar sparklines have fixed dimensions and no interactions. Their
+      // completed SVG can be moved or restored by Turbo without redrawing.
+      if (this.element.firstElementChild?.localName === "svg") return;
+
+      this._setupResizeObserver();
+      return;
+    }
+
     this._install();
     document.addEventListener("turbo:load", this._reinstall);
     document.addEventListener("pointerdown", this._onDocumentPointerDown, true);
@@ -60,6 +70,9 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this._resizeObserver?.disconnect();
+    if (this.retainSvgValue) return;
+
     this._teardown();
     document.removeEventListener("turbo:load", this._reinstall);
     document.removeEventListener(
@@ -90,6 +103,8 @@ export default class extends Controller {
   }
 
   _install() {
+    this._xScale = null;
+    this._yScale = null;
     this._normalizeDataPoints();
     this._rememberInitialContainerSize();
     this._draw();
@@ -98,7 +113,18 @@ export default class extends Controller {
   }
 
   _normalizeDataPoints() {
-    this._normalDataPoints = (this.dataValue.values || []).map((d) => ({
+    const data = this.dataValue;
+    this._seriesColor = data.trend?.color;
+    if (data.readings) {
+      this._normalDataPoints = data.values.map(([date, label, reading]) => ({
+        ...data.readings[reading],
+        date: parseLocalDate(date),
+        date_formatted: label,
+      }));
+      return;
+    }
+
+    this._normalDataPoints = (data.values || []).map((d) => ({
       date: parseLocalDate(d.date),
       date_formatted: d.date_formatted,
       value: d.value,
@@ -169,11 +195,13 @@ export default class extends Controller {
   }
 
   _drawChart() {
-    this._drawTrendline();
+    const plot = this.useLabelsValue ? this._d3Group.append("g") : this._d3Group;
+    this._drawTrendline(plot);
 
     if (this.useLabelsValue) {
       this._drawXAxisLabels();
-      this._drawGradientBelowTrendline();
+      this._drawGradientBelowTrendline(plot);
+      this._revealPlot(plot.node());
     }
 
     if (this.useTooltipValue) {
@@ -185,10 +213,34 @@ export default class extends Controller {
     }
   }
 
-  _drawTrendline() {
+  _revealPlot(plot) {
+    if (document.documentElement.hasAttribute("data-turbo-preview") ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Turbo and ResizeObserver can redraw the same chart during its entrance.
+    // Keep a single reveal timeline across those redraws.
+    const duration = 480;
+    const now = performance.now();
+    this._revealStart ??= now;
+    const elapsed = now - this._revealStart;
+    if (elapsed >= duration) return;
+
+    const animation = plot.animate(
+      [{ clipPath: "inset(-4px 100% -4px -4px)" }, { clipPath: "inset(-4px -4px -4px -4px)" }],
+      { duration, delay: -elapsed, easing: "ease-out" },
+    );
+    const svg = this._d3Svg;
+    svg.on("pointerdown.reveal pointermove.reveal", () => {
+      this._revealStart = -Infinity;
+      animation.finish();
+    });
+    animation.onfinish = () => svg.on(".reveal", null);
+  }
+
+  _drawTrendline(plot) {
     this._installTrendlineSplit();
 
-    this._d3Group
+    plot
       .append("path")
       .datum(this._normalDataPoints)
       .attr("fill", "none")
@@ -224,14 +276,14 @@ export default class extends Controller {
       .append("stop")
       .attr("class", "start-color")
       .attr("offset", "0%")
-      .attr("stop-color", this.dataValue.trend.color);
+      .attr("stop-color", this._seriesColor);
 
     // Second stop - trend color right before split
     gradient
       .append("stop")
       .attr("class", "split-before")
       .attr("offset", "100%")
-      .attr("stop-color", this.dataValue.trend.color);
+      .attr("stop-color", this._seriesColor);
 
     // Third stop - gray color right after split
     gradient
@@ -302,7 +354,7 @@ export default class extends Controller {
       .attr("data-settled-resize-edge", (_d, i) => (i === 0 ? "left" : "right"));
   }
 
-  _drawGradientBelowTrendline() {
+  _drawGradientBelowTrendline(plot) {
     // Define gradient
     const gradient = this._d3Group
       .append("defs")
@@ -345,7 +397,7 @@ export default class extends Controller {
       );
 
     // Apply the gradient + clip path
-    this._d3Group
+    plot
       .append("rect")
       .attr("id", `${this.element.id}-trendline-gradient-rect`)
       .attr("width", this._d3ContainerWidth)
@@ -772,6 +824,7 @@ export default class extends Controller {
     this._d3Group
       .append("line")
       .attr("class", "guideline text-subdued")
+      .attr("pointer-events", "none")
       .attr("x1", this._d3XScale(datum.date))
       .attr("y1", 0)
       .attr("x2", this._d3XScale(datum.date))
@@ -972,24 +1025,30 @@ export default class extends Controller {
   }
 
   get _trendColor() {
-    return this.dataValue.trend.color;
+    return this._seriesColor;
   }
 
   get _d3Line() {
+    const xScale = this._d3XScale;
+    const yScale = this._d3YScale;
     return d3
       .line()
-      .x((d) => this._d3XScale(d.date))
-      .y((d) => this._d3YScale(this._getDatumValue(d)));
+      .x((d) => xScale(d.date))
+      .y((d) => yScale(this._getDatumValue(d)));
   }
 
   get _d3XScale() {
-    return d3
+    return this._xScale ??= d3
       .scaleTime()
       .rangeRound([0, this._d3ContainerWidth])
       .domain(d3.extent(this._normalDataPoints, (d) => d.date));
   }
 
   get _d3YScale() {
+    return this._yScale ??= this._buildYScale();
+  }
+
+  _buildYScale() {
     const dataMin = d3.min(this._normalDataPoints, this._getDatumValue);
     const dataMax = d3.max(this._normalDataPoints, this._getDatumValue);
 
@@ -1037,5 +1096,19 @@ export default class extends Controller {
       .scaleLinear()
       .rangeRound([this._d3ContainerHeight, 0])
       .domain([yMin, yMax]);
+  }
+
+  _setupResizeObserver() {
+    this._resizeObserver = new ResizeObserver(([entry]) => {
+      if (this.retainSvgValue) {
+        if (entry.contentRect.width === 0 || entry.contentRect.height === 0) return;
+
+        this._install();
+        this._resizeObserver.disconnect();
+      } else {
+        this._reinstall();
+      }
+    });
+    this._resizeObserver.observe(this.element);
   }
 }

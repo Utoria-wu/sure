@@ -12,11 +12,11 @@
   <% popover.with_button(class: "block w-full overflow-hidden") do %>
     <% if variant.to_s == "desktop" %>
       <div class="hidden min-w-0 w-full lg:flex">
-        <%= render partial: "categories/badge", locals: { category: transaction.category } %>
+        <%= (@transaction_badges ||= {})[transaction.category_id] ||= render(partial: "categories/badge", locals: { category: transaction.category }) %>
       </div>
     <% end %>
     <div class="flex lg:hidden">
-      <%= render partial: "categories/badge_mobile", locals: { category: transaction.category } %>
+      <%= (@transaction_badge_mobiles ||= {})[transaction.category_id] ||= render(partial: "categories/badge_mobile", locals: { category: transaction.category }) %>
     </div>
   <% end %>
 <% end %>

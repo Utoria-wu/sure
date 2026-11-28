@@ -2,6 +2,7 @@ class UI::AccountPage < ApplicationComponent
   attr_reader :account, :chart_view, :chart_period, :loan_chart, :as_of, :statement_coverage, :statements,
               :reconciliation_statuses, :reconciliation_indicator, :can_manage_statements
 
+  renders_one :activity_placeholder
   renders_one :activity_feed, ->(feed_data:, pagy:, q:) { UI::Account::ActivityFeed.new(feed_data: feed_data, pagy: pagy, q: q) }
 
   # `loan_chart` is the Loan::PayoffChart payload the controller built for a
@@ -112,7 +113,7 @@ class UI::AccountPage < ApplicationComponent
   def tab_content_for(tab)
     case tab
     when :activity
-      activity_feed
+      activity_placeholder || activity_feed
     when :overview
       # Accountable is responsible for implementing the partial in the correct
       # folder. These tabs show date-sensitive figures and take the page's one

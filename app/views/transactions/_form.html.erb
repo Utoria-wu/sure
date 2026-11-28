@@ -49,6 +49,12 @@
       amount_data: { transaction_form_target: "amount", action: "input->transaction-form#onAmountChange" },
       currency_data: { transaction_form_target: "currency", action: "change->transaction-form#onCurrencyChange" } %>
 
+    <%= f.number_field :discount_amount,
+      label: t("transactions.discount_amount"),
+      help_text: t("transactions.discount_amount_help"),
+      min: 0,
+      step: "0.0001" %>
+
     <div data-category-suggestion-target="categoryField" data-action="change->category-suggestion#onCategorySelected">
       <%= f.fields_for :entryable do |ef| %>
         <%= render DS::CategorySelect.new(
@@ -67,6 +73,11 @@
       min: Entry.min_supported_date,
       value: f.object.date || Date.current,
       data: { transaction_form_target: "date", action: "change->transaction-form#checkCurrencyDifference" } %>
+
+    <%= f.time_field :transaction_time,
+      label: t("transactions.transaction_time"),
+      value: entry.transaction_time,
+      step: 60 %>
 
     <% convert_input = capture do %>
       <%= f.fields_for :entryable do |ef| %>

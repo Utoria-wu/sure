@@ -10,23 +10,65 @@
         }
       ) %>
 
-  <div data-list-filter-target="list" class="flex flex-wrap gap-0.5 max-h-52 overflow-y-auto scrollbar">
-    <p class="hidden px-1 py-2 text-sm text-secondary" data-list-filter-target="emptyMessage">
-      <%= t("ds.icon_picker.no_matching_icons") %>
-    </p>
-
-    <%# The `label > input + div > svg` nesting is load-bearing: `color-icon-picker`
-        tints `input.nextElementSibling` and clones the svg out of the closest label. %>
-    <% icons.each do |icon_name| %>
-      <label class="filterable-item relative" data-filter-name="<%= icon_name %>">
-        <%= form.radio_button method, icon_name, class: "sr-only peer", data: {
-              action: "change->color-icon-picker#handleIconChange change->color-icon-picker#handleIconColorChange",
-              color_icon_picker_target: "icon"
-            } %>
-        <div class="text-secondary w-7 h-7 flex m-0.5 items-center justify-center rounded-full cursor-pointer hover:bg-container-inset-hover peer-checked:bg-container-inset border border-transparent">
-          <%= helpers.icon(icon_name, size: "sm", color: "current") %>
-        </div>
-      </label>
+  <% selected_group = initial_group if grouped? %>
+  <% checked_group = selected_icon_group if grouped? %>
+  <div class="<%= "grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4" if grouped? %>">
+    <% if grouped? %>
+      <nav aria-label="<%= t("ds.icon_picker.group_navigation") %>"
+           class="max-h-[min(55dvh,30rem)] space-y-1 overflow-y-auto border-e border-secondary pe-2 scrollbar">
+        <% ([["", t("ds.icon_picker.all_icons")]] + icon_groups.keys.map { |group| [group, group_label(group)] }).each do |group, label| %>
+          <%= render DS::Button.new(
+                text: label,
+                variant: :ghost,
+                size: :md,
+                class: "w-full justify-start! whitespace-normal! text-start leading-snug aria-pressed:bg-container-inset aria-pressed:text-link aria-pressed:font-semibold",
+                aria: { pressed: group == selected_group },
+                data: { list_filter_target: "groupButton", action: "list-filter#showGroup", picker_group: group }
+              ) %>
+        <% end %>
+      </nav>
     <% end %>
+
+    <div data-list-filter-target="list"
+         class="<%= class_names("flex min-w-0 flex-col gap-2 overflow-y-auto scrollbar", grouped? ? "max-h-[min(55dvh,30rem)]" : "max-h-52") %>">
+      <p class="hidden px-1 py-2 text-sm text-secondary" data-list-filter-target="emptyMessage">
+        <%= t("ds.icon_picker.no_matching_icons") %>
+      </p>
+
+      <%# The color picker tints the radio's immediate sibling and copies its icon into the preview. %>
+      <% icon_groups.each_with_index do |(group, icons), group_index| %>
+        <% section_name = group && group_label(group) %>
+        <div data-list-filter-target="group" data-picker-group="<%= group %>" class="min-w-0"
+             <%= "hidden" if grouped? && group != selected_group %>>
+          <% if section_name %>
+            <h5 class="px-1 py-2 text-sm font-semibold text-primary"><%= section_name %></h5>
+          <% end %>
+          <div class="<%= group ? "grid grid-cols-3 gap-1 sm:grid-cols-5 lg:grid-cols-6" : "flex flex-wrap gap-0.5" %>">
+            <% icons.each_with_index do |(icon_name, keywords), icon_index| %>
+              <% label = icon_label(icon_name, keywords, group) %>
+              <% radio_options = group ? { id: form.field_id(method, group_index, icon_index), checked: group == checked_group && icon_name == selected_icon } : {} %>
+              <label class="filterable-item relative"
+                     data-filter-name="<%= grouped? ? [icon_name, icon_name.tr("-", " "), label, keywords, section_name].compact.join(" ") : icon_name %>"
+                     title="<%= label %>">
+                <%= form.radio_button method, icon_name, class: "sr-only peer", aria: { label: label }, data: {
+                      action: "change->color-icon-picker#handleIconChange change->color-icon-picker#handleIconColorChange",
+                      color_icon_picker_target: "icon"
+                    }, **radio_options %>
+                <div class="<%= class_names("flex items-center justify-center text-secondary cursor-pointer hover:bg-container-inset-hover peer-checked:bg-container-inset peer-focus-visible:ring-2 border border-transparent", group ? "min-h-18 flex-col gap-1 rounded-lg px-1 py-2 text-center" : "w-7 h-7 m-0.5 rounded-full") %>">
+                  <% if Category::IcostIconCatalog.asset(icon_name) %>
+                    <%= helpers.icon(icon_name, size: "2xl", color: "current", loading: "lazy") %>
+                  <% else %>
+                    <%= helpers.icon(icon_name, size: group ? "xl" : "sm", color: "current") %>
+                  <% end %>
+                  <% if group %>
+                    <span class="line-clamp-2 w-full break-words text-sm leading-tight text-primary"><%= label %></span>
+                  <% end %>
+                </div>
+              </label>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
   </div>
 </div>

@@ -134,6 +134,13 @@ class AccountsController < ApplicationController
     @loan_chart = loan_payoff_chart(@account, as_of: @as_of, period: @period, projection: @loan_projection,
                                     extra_projection: @loan_extra_projection) if chart_card_requested?
 
+    # Let an ordinary account visit paint its header and chart while the activity frame loads.
+    if request.format.html? && !turbo_frame_request? && request.query_parameters.empty?
+      response.headers["Vary"] = [ response.headers["Vary"], "Sec-Fetch-Dest" ].compact.join(", ")
+      @defer_activity = request.headers["Sec-Fetch-Dest"] == "empty"
+      return if @defer_activity
+    end
+
     per_page = safe_per_page(stored_per_page_default)
     store_per_page!(per_page) if params[:per_page].present?
 
@@ -195,6 +202,9 @@ class AccountsController < ApplicationController
     end
 
     @activity_feed_data = Account::ActivityFeedData.new(@account, @entries, split_parents: @split_parents)
+    if turbo_frame_request_id == helpers.dom_id(@account, :entries)
+      render UI::Account::ActivityFeed.new(feed_data: @activity_feed_data, pagy: @pagy, q: @q), layout: false
+    end
   end
 
   def sync
@@ -237,7 +247,7 @@ class AccountsController < ApplicationController
     # We defer the expensive series computation until we know the content is stale.
     # A URL carrying the current version can't go stale, so the browser may reuse it.
     expires_in 1.day if params[:v] == @account.sparkline_version
-    if stale?(etag: @account.sparkline_cache_key)
+    if stale?(etag: [ @account.sparkline_cache_key, I18n.locale ])
       @sparkline_series = @account.sparkline_series
       render layout: false
     end

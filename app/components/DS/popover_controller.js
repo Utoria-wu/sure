@@ -29,7 +29,12 @@ export default class extends Controller {
   connect() {
     this.boundUpdate = this.update.bind(this);
     this.addEventListeners();
-    this.startAutoUpdate();
+    if (this.element.hasAttribute("data-deferred-popover")) {
+      this.element.removeAttribute("data-deferred-popover");
+      this.toggle();
+    } else if (this.show) {
+      this.startAutoUpdate();
+    }
   }
 
   // Derived from the content element's own class rather than tracked as
@@ -44,22 +49,17 @@ export default class extends Controller {
 
   disconnect() {
     this.removeEventListeners();
-    this.stopAutoUpdate();
-    this.close();
+    if (this._cleanup) this.close();
   }
 
   addEventListeners() {
     this.buttonTarget.addEventListener("click", this.toggle);
     this.element.addEventListener("keydown", this.handleKeydown);
-    document.addEventListener("click", this.handleOutsideClick);
-    document.addEventListener("turbo:load", this.handleTurboLoad);
   }
 
   removeEventListeners() {
     this.buttonTarget.removeEventListener("click", this.toggle);
     this.element.removeEventListener("keydown", this.handleKeydown);
-    document.removeEventListener("click", this.handleOutsideClick);
-    document.removeEventListener("turbo:load", this.handleTurboLoad);
   }
 
   handleTurboLoad = () => {
@@ -88,8 +88,10 @@ export default class extends Controller {
     this.buttonTarget.setAttribute("aria-expanded", nextShow.toString());
     if (nextShow) {
       this.mountFrame();
-      this.update();
+      this.startAutoUpdate();
       this.focusFirstElement();
+    } else {
+      this.stopAutoUpdate();
     }
   };
 
@@ -98,7 +100,16 @@ export default class extends Controller {
   // empty slot, so a page with hundreds of popovers ships no frame markup
   // for the ones never opened. Turbo marks the frame aria-busy while loading.
   mountFrame() {
-    if (!this.hasFrameTarget || !this.frameSrcValue) return;
+    if (!this.frameSrcValue) return;
+    if (!this.hasFrameTarget) {
+      const panel = document.createElement("div");
+      panel.className = "mx-auto min-w-[200px] shadow-border-lg bg-container rounded-lg";
+      const slot = document.createElement("div");
+      slot.className = "py-1";
+      slot.setAttribute("data-ds--popover-target", "frame");
+      panel.append(slot);
+      this.contentTarget.append(panel);
+    }
     if (this.frameTarget.childElementCount > 0) return;
 
     const frame = document.createElement("turbo-frame");
@@ -116,6 +127,7 @@ export default class extends Controller {
   // Used as an action (a Cancel button in the panel), close() returns focus
   // to the trigger like Escape does, instead of dropping it to <body>.
   close(event) {
+    this.stopAutoUpdate();
     this.contentTarget.classList.add("hidden");
     this.buttonTarget.setAttribute("aria-expanded", "false");
     if (event) this.buttonTarget.focus();
@@ -133,6 +145,8 @@ export default class extends Controller {
 
   startAutoUpdate() {
     if (!this._cleanup) {
+      document.addEventListener("click", this.handleOutsideClick);
+      document.addEventListener("turbo:load", this.handleTurboLoad);
       this._cleanup = autoUpdate(
         this.buttonTarget,
         this.contentTarget,
@@ -143,6 +157,8 @@ export default class extends Controller {
 
   stopAutoUpdate() {
     if (this._cleanup) {
+      document.removeEventListener("click", this.handleOutsideClick);
+      document.removeEventListener("turbo:load", this.handleTurboLoad);
       this._cleanup();
       this._cleanup = null;
     }

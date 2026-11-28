@@ -172,7 +172,7 @@ module AccountableResource
     # An icon picked or uploaded in the form wins over the automatic fetch
     # that a new domain would otherwise queue.
     def logo_chosen?
-      logo_choice.present? || account_params[:logo].present?
+      logo_choice.present? || account_params[:logo].present? || account_params[:institution_icon_choice].present?
     end
 
     # The icon picked in the form downloads only on save, after the account
@@ -229,7 +229,7 @@ module AccountableResource
       params.require(:account).permit(
         :name, :balance, :subtype, :currency, :accountable_type, :return_to,
         :opening_balance_date,
-        :institution_name, :institution_domain, :notes, :exclude_from_reports,
+        :institution_name, :institution_domain, :institution_icon_choice, :notes, :exclude_from_reports,
         :enable_category_matcher, :cost_basis_method, :logo,
         accountable_attributes: self.class.permitted_accountable_attributes
       )

@@ -147,7 +147,8 @@ class TransactionsController < ApplicationController
     @entry = account.entries.new(entry_params_with_idempotency_key(idempotency_key))
 
     if @entry.save
-      @entry.sync_account_later
+      request_id = Turbo.current_request_id if created_entry_activity_url(@entry)
+      @entry.sync_account_later(turbo_request_id: request_id)
       @entry.lock_saved_attributes!
       @entry.mark_user_modified!
       @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
@@ -679,7 +680,7 @@ class TransactionsController < ApplicationController
 
     def entry_params
       entry_params = params.require(:entry).permit(
-        :name, :date, :amount, :currency, :excluded, :notes, :nature, :entryable_type,
+        :name, :date, :transaction_time, :amount, :discount_amount, :currency, :excluded, :notes, :nature, :entryable_type,
         entryable_attributes: [ :id, :category_id, :merchant_id, :kind, :investment_activity_label, :exchange_rate, { tag_ids: [] } ]
       )
 
@@ -731,7 +732,32 @@ class TransactionsController < ApplicationController
       @new_transaction_idempotency_key ||= submitted_idempotency_key || SecureRandom.uuid
     end
 
+    def created_entry_activity_url(entry)
+      return unless request.format.turbo_stream? && request.referer.present?
+
+      referrer = URI.parse(request.referer)
+      return unless referrer.path == account_path(entry.account)
+
+      query = Rack::Utils.parse_nested_query(referrer.query)
+      return unless query["tab"].nil? || query["tab"] == "activity"
+
+      "#{referrer.path}?#{query.merge('tab' => 'activity').except('page').to_query}"
+    rescue URI::InvalidURIError, Rack::QueryParser::ParameterTypeError
+      nil
+    end
+
     def respond_with_created_entry(entry)
+      if (activity_url = created_entry_activity_url(entry))
+        frame_id = helpers.dom_id(entry.account, :entries)
+        streams = [
+          helpers.turbo_stream_action_tag(:refresh_transaction_activity, target: frame_id, url: activity_url),
+          turbo_stream.replace("modal", helpers.turbo_frame_tag("modal")),
+          turbo_stream.prepend("notification-tray", partial: "shared/notifications/notice",
+                               locals: { message: t(".created") })
+        ]
+        return render body: streams.join, content_type: Mime[:turbo_stream]
+      end
+
       flash[:notice] = t(".created")
 
       respond_to do |format|
@@ -825,6 +851,12 @@ class TransactionsController < ApplicationController
       else
         {} # read_only — no edits allowed
       end
+
+      if @entry.linked? || @entry.split_parent? || @entry.split_child?
+        permitted = permitted.except(:transaction_time, :discount_amount)
+      end
+
+      permitted = permitted.except(:discount_amount) if @entry.transaction.transfer?
 
       # A matched transfer's category lives on its outflow leg; a category
       # sent for the inflow leg would look saved but never reach a budget.

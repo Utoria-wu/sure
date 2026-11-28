@@ -7,7 +7,7 @@ class AccountableSparklinesController < ApplicationController
     expires_in 1.day if params[:v] == sparkline.version
 
     # Use HTTP conditional GET so the client receives 304 Not Modified when possible.
-    if stale?(etag: sparkline.cache_key, last_modified: Current.family.latest_sync_completed_at)
+    if stale?(etag: [ sparkline.cache_key, I18n.locale ], last_modified: Current.family.latest_sync_completed_at)
       @series = sparkline.series
 
       render layout: false

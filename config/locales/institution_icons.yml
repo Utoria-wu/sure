@@ -1,0 +1,34 @@
+en:
+  institution_icons:
+    title: Account icon
+    auto: Automatic
+    search: Search all icons by name
+    fund: Fund Accounts
+    investment: Financial Accounts
+    credit: Credit Accounts
+    recharge: Recharge Accounts
+    receivable: Receivable Accounts
+    payable: Payable Accounts
+    other: Other Accounts
+    bank: Banks
+    more: Show more
+    empty: No matching icons
+    reset: Use automatic icon
+    error: Could not load icons. Close and reopen to retry.
+zh-CN:
+  institution_icons:
+    title: 账户图标
+    auto: 自动
+    search: 搜索所有银行或账户名称
+    fund: 资金账户
+    investment: 理财账户
+    credit: 信用账户
+    recharge: 充值账户
+    receivable: 应收账户
+    payable: 应付账户
+    other: 其他账户
+    bank: 银行
+    more: 显示更多
+    empty: 没有匹配的图标
+    reset: 使用自动图标
+    error: 图标加载失败，请收起后重试。

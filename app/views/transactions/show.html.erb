@@ -79,6 +79,12 @@
                 label: t(".date_label"),
                 disabled: @entry.linked? || split_locked || edit_locked,
                 "data-auto-submit-form-target": "auto" %>
+          <%= f.time_field :transaction_time,
+                label: t("transactions.transaction_time"),
+                value: @entry.transaction_time,
+                step: 60,
+                disabled: @entry.linked? || split_locked || edit_locked,
+                "data-auto-submit-form-target": "auto" %>
           <% unless @entry.transaction.transfer? %>
             <div class="flex items-center gap-2">
               <%= f.select :nature,
@@ -93,6 +99,12 @@
                     disabled: @entry.linked? || split_locked || edit_locked,
                     disable_currency: @entry.linked? || split_locked || edit_locked %>
             </div>
+            <%= f.number_field :discount_amount,
+                  label: t("transactions.discount_amount"),
+                  min: 0,
+                  step: "0.0001",
+                  disabled: @entry.linked? || split_locked || edit_locked,
+                  "data-auto-submit-form-target": "auto" %>
           <% end %>
         <% end %>
         <% if @entry.transaction.category_editable? || @entry.transaction.category_set_on_transfer_outflow? %>

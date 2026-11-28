@@ -1,0 +1,58 @@
+<div data-controller="icost-icon-picker"
+     data-icost-icon-picker-group-value="<%= initial_group %>"
+     data-icost-icon-picker-selected-group-value="<%= selected_group %>"
+     class="flex flex-col gap-2">
+  <%= form.hidden_field :lucide_icon, data: { icost_icon_picker_target: "value" } %>
+
+  <script type="application/json" data-icost-icon-picker-target="catalog"><%= ERB::Util.json_escape(groups.to_json).html_safe %></script>
+
+  <%= render DS::SearchInput.new(
+        variant: :standalone,
+        placeholder: t("ds.icon_picker.category_search_placeholder"),
+        data: {
+          icost_icon_picker_target: "input",
+          action: "input->icost-icon-picker#renderChoices keydown.enter->icost-icon-picker#renderChoices:prevent"
+        }
+      ) %>
+
+  <div class="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
+    <nav aria-label="<%= t("ds.icon_picker.group_navigation") %>"
+         class="max-h-[min(55dvh,30rem)] space-y-1 overflow-y-auto border-e border-secondary pe-2 scrollbar">
+      <% ([["", t("ds.icon_picker.all_icons")]] + Category::IcostIconCatalog.linear_groups.keys.map { |key| [key, Category::IcostIconCatalog.group_label(key)] }).each do |key, label| %>
+        <%= render DS::Button.new(
+              text: label,
+              variant: :ghost,
+              size: :md,
+              class: "w-full justify-start! whitespace-normal! text-start leading-snug aria-pressed:bg-container-inset aria-pressed:text-link aria-pressed:font-semibold",
+              aria: { pressed: key == initial_group },
+              data: { icost_icon_picker_target: "groupButton", action: "icost-icon-picker#showGroup", picker_group: key }
+            ) %>
+      <% end %>
+    </nav>
+
+    <div data-icost-icon-picker-target="list" class="min-w-0 max-h-[min(55dvh,30rem)] overflow-y-auto scrollbar">
+      <div data-icost-icon-picker-target="choices" class="flex flex-col gap-2"></div>
+      <p class="px-1 py-2 text-sm text-secondary" data-icost-icon-picker-target="emptyMessage" hidden>
+        <%= t("ds.icon_picker.no_matching_icons") %>
+      </p>
+    </div>
+  </div>
+
+  <template data-icost-icon-picker-target="sectionTemplate">
+    <div class="min-w-0">
+      <h5 class="px-1 py-2 text-sm font-semibold text-primary"></h5>
+      <div class="grid grid-cols-3 gap-1 sm:grid-cols-5 lg:grid-cols-6"></div>
+    </div>
+  </template>
+
+  <template data-icost-icon-picker-target="tileTemplate">
+    <label class="relative">
+      <input type="radio" name="category_icon_picker_choice" class="sr-only peer"
+             data-action="change->icost-icon-picker#choose change->color-icon-picker#handleIconChange">
+      <div class="flex items-center justify-center text-secondary cursor-pointer hover:bg-container-inset-hover peer-checked:bg-container-inset peer-focus-visible:ring-2 border border-transparent min-h-18 flex-col gap-1 rounded-lg px-1 py-2 text-center">
+        <img alt="" class="shrink-0 w-8 h-8 text-current object-contain theme-dark:invert" loading="lazy" decoding="async">
+        <span class="line-clamp-2 w-full break-words text-sm leading-tight text-primary"></span>
+      </div>
+    </label>
+  </template>
+</div>

@@ -29,6 +29,10 @@ zh-CN:
       edit: 编辑
       reconcile: 核对
       selected: 已选中
+    transaction_time: 时间
+    discount_amount: "优惠金额"
+    discount_amount_help: "请在金额栏填写实际支付金额。"
+    discount_summary: "优惠 %{amount}"
     form:
       details: 详情
       account: 账户

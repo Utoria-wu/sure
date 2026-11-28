@@ -15,6 +15,8 @@ export default class extends Controller {
   };
 
   connect() {
+    const requestId = this.element.dataset.syncRequestId;
+    if (requestId && Turbo.session.recentRequests.has(requestId)) return;
     // A page fetch after the toast (e.g. the account page's refresh stream) already re-renders
     // the page. Frame, form and prefetch fetches target their own element, so they don't count.
     this._onFetch = (event) => {

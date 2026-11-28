@@ -1,18 +1,20 @@
 // Configure your import map in config/importmap.rb. Read more: https://github.com/rails/importmap-rails
 import "@hotwired/turbo-rails";
 import "controllers";
+import "services/account_activity_request";
+import { application } from "controllers/application";
 import HwComboboxController from "controllers/hw_combobox_controller";
 
 // Fix hotwire_combobox race condition: when typing quickly, a slow response for
 // an early query (e.g. "A") can overwrite the correct results for the final query
 // (e.g. "AAPL"). We abort the previous in-flight request whenever a new one fires,
 // so stale Turbo Stream responses never reach the DOM.
-const originalFilterAsync = HwComboboxController.prototype._filterAsync;
 HwComboboxController.prototype._filterAsync = async function(inputType) {
   if (this._searchAbortController) {
     this._searchAbortController.abort();
   }
   this._searchAbortController = new AbortController();
+  const controller = this._searchAbortController;
 
   const query = {
     q: this._fullQuery,
@@ -33,17 +35,50 @@ HwComboboxController.prototype._filterAsync = async function(inputType) {
         "X-Requested-With": "XMLHttpRequest",
         "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content
       },
-      signal: this._searchAbortController.signal,
+      signal: controller.signal,
       credentials: "same-origin"
     });
 
     if (response.ok) {
-      await Turbo.renderStreamMessage(await response.text());
+      const stream = await response.text();
+      if (!controller.signal.aborted && this._fullQuery === query.q)
+        Turbo.renderStreamMessage(stream);
     }
   } catch (e) {
     if (e.name !== "AbortError") throw e;
   }
 };
+
+function isTransactionDescription(input) {
+  return input instanceof HTMLInputElement &&
+    input.dataset.categorySuggestionTarget === "name";
+}
+
+const filterAndSelect = HwComboboxController.prototype.filterAndSelect;
+HwComboboxController.prototype.filterAndSelect = function (event) {
+  if (!isTransactionDescription(event.target)) return filterAndSelect.call(this, event);
+  if (event.isComposing) {
+    this._lastCommittedDescription = undefined;
+    this._searchAbortController?.abort();
+    return;
+  }
+  if (this._lastCommittedDescription === this._fullQuery) return;
+  this._lastCommittedDescription = undefined;
+  return filterAndSelect.call(this, event);
+};
+
+document.addEventListener("compositionend", (event) => {
+  const input = event.target;
+  if (!isTransactionDescription(input) || !input.value.trim()) return;
+  const element = input.closest('[data-controller~="hw-combobox"]');
+  const combobox = element && application.getControllerForElementAndIdentifier(element, "hw-combobox");
+  if (!combobox) return;
+
+  combobox.prepareToFilter({ key: "ArrowDown" });
+  combobox._lastCommittedDescription = input.value;
+  combobox._markQueried();
+  combobox._filterAsync("insertText");
+});
 
 // Fix Back after a frame visit with data-turbo-action (the period picker).
 // Turbo promotes it to a page visit that renders nothing, because turbo_rails'
@@ -67,6 +102,20 @@ document.addEventListener("turbo:load", ({ detail: { url } }) => {
 Turbo.StreamActions.redirect = function () {
   // Use "replace" to avoid adding form submission to browser history
   Turbo.visit(this.target, { action: "replace" });
+};
+
+Turbo.StreamActions.refresh_transaction_activity = function () {
+  const url = new URL(this.getAttribute("url"), location.href);
+  if (url.origin !== location.origin || url.pathname !== location.pathname) return;
+
+  const frame = document.getElementById(this.target);
+  if (!(frame instanceof HTMLElement) || frame.localName !== "turbo-frame") {
+    Turbo.visit(url.href, { action: "replace" });
+    return;
+  }
+
+  if (frame.src === url.href) frame.reload();
+  else frame.src = url.href;
 };
 
 // Register service worker for PWA offline support

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_23_220100) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_25_222700) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -700,6 +700,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_220100) do
     t.datetime "created_at", null: false
     t.string "currency"
     t.date "date"
+    t.decimal "discount_amount", precision: 19, scale: 4
     t.uuid "entryable_id"
     t.string "entryable_type"
     t.boolean "excluded", default: false
@@ -716,6 +717,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_220100) do
     t.datetime "reconciled_at"
     t.uuid "reconciled_by_statement_id"
     t.string "source"
+    t.string "transaction_time", limit: 5
     t.datetime "updated_at", null: false
     t.boolean "user_modified", default: false, null: false
     t.index "lower((name)::text)", name: "index_entries_on_lower_name"

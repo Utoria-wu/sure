@@ -1,0 +1,38 @@
+zh-TW:
+  ds:
+    icon_picker:
+      all_icons: 全部圖示
+      group_navigation: 圖示分類
+      category_picker_done: 完成
+      color_icon: "%{name} · 彩色"
+      category_search_placeholder: 搜尋圖示，例如奶茶、捷運
+      groups:
+        food: 餐飲
+        shopping: 購物與服飾
+        transport: 交通與旅行
+        home: 居家與水電
+        health: 醫療與護理
+        family: 家庭與寵物
+        entertainment: 娛樂與運動
+        work: 辦公、學習與數位
+        finance: 收入與財務
+        other: 其他
+        system: iCost 常用
+        daily: 日用
+        clothing: 服飾
+        digital: 數位
+        beauty: 美妝與護膚
+        travel: 旅行
+        pets: 寵物
+        education: 教育
+        sports: 運動
+        brands: 品牌
+        general: 通用圖示
+        emoji_food: 表情 · 美食
+        emoji_people: 表情 · 人物
+        emoji_nature: 表情 · 自然
+        emoji_objects: 表情 · 物品
+        emoji_travel: 表情 · 旅行
+        emoji_activities: 表情 · 活動
+        emoji_symbols: 表情 · 符號
+        legacy: Sure 原有圖示

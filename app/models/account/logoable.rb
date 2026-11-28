@@ -14,6 +14,7 @@ module Account::Logoable
     enum :logo_selection, { automatic: "automatic", brandfetch: "brandfetch" }, default: :automatic, prefix: :logo
     # Only new uploads: logos stored before this check must not block saves.
     validate :logo_is_small_raster_image, if: -> { attachment_changes.key?("logo") && logo.attached? }
+    validate { errors.add(:logo, :invalid) if @invalid_institution_icon }
     # The account sidebar is cached by the accounts' updated_at, which an
     # attachment alone does not change.
     before_save { self.updated_at = Time.current if attachment_changes.key?("logo") }
@@ -29,11 +30,40 @@ module Account::Logoable
   # fetch for the new domain cannot overwrite it.
   attr_accessor :logo_chosen
 
+  def selected_institution_icon
+    InstitutionIcon::BY_ID[logo.blob.metadata["icost_icon"]] if logo.attached?
+  end
+
+  def institution_icon_choice=(key)
+    @invalid_institution_icon = false
+    return if key.blank?
+    if key == "auto"
+      return unless selected_institution_icon
+
+      self.logo = nil
+      self.logo_selection = :automatic
+      return
+    end
+
+    icon = InstitutionIcon::BY_ID[key]
+    unless icon
+      @invalid_institution_icon = true
+      return
+    end
+
+    self.logo_selection = :automatic
+    return if icon == selected_institution_icon
+
+    path = InstitutionIcon::ROOT.join(InstitutionIcon.filename(icon))
+    self.logo = { io: StringIO.new(path.binread), filename: path.basename.to_s,
+                  content_type: "image/webp", identify: false, metadata: { icost_icon: key } }
+  end
+
   def logo_url
     if logo_brandfetch? && brandfetch_logo_url
       brandfetch_logo_url
     else
-      stored_logo_url || fallback_logo_url
+      selected_institution_icon_url || stored_logo_url || fallback_logo_url
     end
   end
 
@@ -51,16 +81,18 @@ module Account::Logoable
   def logo_identity
     if logo_brandfetch? && brandfetch_logo_url
       brandfetch_logo_url
+    elsif (selected = selected_institution_icon_url)
+      InstitutionIcon.avatar_url(selected)
     elsif logo.attached? && logo.blob.persisted?
       [ "blob:#{logo.blob.id}", (Time.current.to_date if ActiveStorage.urls_expire_in) ].compact.join(":")
     else
-      fallback_logo_url
+      InstitutionIcon.avatar_url(fallback_logo_url)
     end
   end
 
   # What shows without a stored logo, and so what removing it brings back.
   def fallback_logo_url
-    brandfetch_logo_url || provider&.logo_url.presence
+    brandfetch_logo_url || provider&.logo_url.presence || matched_institution_icon_url
   end
 
   # A rejected upload re-rendered in the form is attached but unsaved and has no URL yet.
@@ -133,6 +165,16 @@ module Account::Logoable
   end
 
   private
+    def selected_institution_icon_url
+      icon = selected_institution_icon
+      InstitutionIcon.url(icon) if icon
+    end
+
+    def matched_institution_icon_url
+      icon = InstitutionIcon.match(institution_name, name)
+      InstitutionIcon.url(icon) if icon
+    end
+
     # SVG is excluded: it can carry scripts and is not served inline anyway.
     def logo_is_small_raster_image
       unless logo.content_type.in?(LOGO_CONTENT_TYPES)

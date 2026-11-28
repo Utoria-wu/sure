@@ -1,6 +1,11 @@
 <head>
   <title><%= content_for(:title) || product_name %></title>
 
+  <%# Long transaction lists are expensive to mount twice when a cached preview precedes the fresh response. %>
+  <% if (controller_name == "accounts" && action_name == "show") || (controller_name == "transactions" && action_name == "index") %>
+    <meta name="turbo-cache-control" content="no-preview">
+  <% end %>
+
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
 

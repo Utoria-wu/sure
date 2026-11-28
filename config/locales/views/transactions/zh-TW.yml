@@ -24,6 +24,10 @@ zh-TW:
       duplicate: 複製
       edit: 編輯
       selected: 已選擇
+    transaction_time: 時間
+    discount_amount: "優惠金額"
+    discount_amount_help: "請在金額欄位填寫實際支付金額。"
+    discount_summary: "優惠 %{amount}"
     form:
       details: 詳情
       account: 帳戶

@@ -120,18 +120,17 @@ export default class extends Controller {
   }
 
   handleIconChange(e) {
-    const iconSVG = e.currentTarget
+    const icon = e.currentTarget
       .closest("label")
-      .querySelector("svg")
+      .querySelector("svg, img")
       .cloneNode(true);
-    this.avatarTarget.innerHTML = "";
-    iconSVG.style.padding = "0px";
-    iconSVG.classList.add("w-8", "h-8");
-    this.avatarTarget.appendChild(iconSVG);
+    icon.style.padding = "0px";
+    icon.classList.add("w-8", "h-8");
+    this.avatarTarget.replaceChildren(icon);
   }
 
   updateSelectedIconColor(color) {
-    if (this.selectedIcon) {
+    if (this.selectedIcon && !this.selectedIcon.value.startsWith("icost-")) {
       const iconWrapper = this.selectedIcon.nextElementSibling;
       iconWrapper.style.backgroundColor = `${this.#backgroundColor(color)}`;
       iconWrapper.style.color = color;
@@ -248,6 +247,11 @@ export default class extends Controller {
     } else {
       this.showPaletteSection();
     }
+  }
+
+  closePopup() {
+    this.detailsTarget.open = false;
+    this.detailsTarget.querySelector("summary")?.focus();
   }
 
   handleOutsideClick = (event) => {

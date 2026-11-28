@@ -1,6 +1,7 @@
 <div id="sync-toast"
      role="status"
      aria-live="polite"
+     data-sync-request-id="<%= Turbo.current_request_id %>"
      data-controller="sync-toast element-removal"
      class="relative flex gap-3 rounded-lg bg-container p-4 w-full md:max-w-80 shadow-border-xs">
   <div class="h-5 w-5 shrink-0 p-px text-primary">

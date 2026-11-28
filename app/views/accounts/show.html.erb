@@ -14,5 +14,16 @@
       reconciliation_indicator: @reconciliation_indicator,
       can_manage_statements: @can_manage_statements
     ) do |account_page| %>
-  <%= account_page.with_activity_feed(feed_data: @activity_feed_data, pagy: @pagy, q: @q) %>
+  <% if @defer_activity %>
+    <% account_page.with_activity_placeholder do %>
+      <%= turbo_frame_tag dom_id(@account, :entries), src: account_path(@account, tab: :activity) do %>
+        <div class="rounded-xl bg-container p-4 shadow-border-xs">
+          <%= link_to t("accounts.show.activity.title"), account_path(@account, tab: :activity), data: { turbo_frame: "_top" }, class: "text-primary font-medium" %>
+          <div class="mt-4 h-8 rounded-lg bg-container-inset motion-safe:animate-pulse" aria-hidden="true"></div>
+        </div>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= account_page.with_activity_feed(feed_data: @activity_feed_data, pagy: @pagy, q: @q) %>
+  <% end %>
 <% end %>

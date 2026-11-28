@@ -65,11 +65,16 @@ module ApplicationHelper
     )
 
     resolved_key = normalize_icon_key(key)
+    display_key = Category::IcostIconCatalog.display_key(resolved_key)
 
     if custom
       inline_svg_tag("#{resolved_key}.svg", class: icon_classes, **opts)
     elsif as_button
       render DS::Button.new(variant: "icon", class: extra_classes, icon: resolved_key, size: size, type: "button", **opts)
+    elsif (asset = Category::IcostIconCatalog.asset(display_key))
+      line_icon = Category::IcostIconCatalog.line?(display_key)
+      image_classes = class_names(icon_classes, "object-contain", "theme-dark:invert" => line_icon, "grayscale" => !line_icon)
+      tag.img(src: asset, alt: "", class: image_classes, decoding: "async", **opts)
     else
       safe_lucide_icon(resolved_key, class: icon_classes, **opts)
     end
@@ -340,6 +345,11 @@ module ApplicationHelper
 
   private
     def safe_lucide_icon(key, **opts)
+      if opts.size == 1 && opts.key?(:class)
+        @lucide_icons_by_class ||= {}
+        return @lucide_icons_by_class[[key, opts[:class]]] ||= lucide_icon(key, **opts)
+      end
+
       lucide_icon(key, **opts)
     rescue StandardError => e
       Rails.logger.warn("[ApplicationHelper] Falling back to key for unknown icon #{key.inspect}: #{e.message}")

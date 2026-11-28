@@ -8,7 +8,7 @@ class Entry < ApplicationRecord
   # transfer matching never read them, so an edit limited to them doesn't need
   # an account sync. Reports and budgets pick such edits up through
   # Family#entries_cache_version, which the save itself bumps.
-  DESCRIPTIVE_ATTRIBUTES = %w[name notes updated_at].freeze
+  DESCRIPTIVE_ATTRIBUTES = %w[name notes transaction_time discount_amount updated_at].freeze
   DESCRIPTIVE_TRANSACTION_ATTRIBUTES = %w[category_id merchant_id updated_at].freeze
 
   # Key in transactions.extra marking a stale pending the sync excluded on its own.
@@ -62,6 +62,11 @@ class Entry < ApplicationRecord
   # status is ever renamed or added.
   RECONCILED_STATUS_CYCLE = reconciled_statuses.keys.freeze
 
+  normalizes :transaction_time, with: ->(value) { value.presence }
+
+  validates :transaction_time, format: { with: /\A(?:[01][0-9]|2[0-3]):[0-5][0-9]\z/ }, allow_nil: true
+  validates :discount_amount,
+            numericality: { greater_than_or_equal_to: 0, less_than: 10**15 }, allow_nil: true
   validates :date, :name, :amount, :currency, presence: true
   validates :date, uniqueness: { scope: [ :account_id, :entryable_type ] }, if: -> { valuation? }
   validates :date, comparison: { greater_than: -> { min_supported_date } }
@@ -501,10 +506,12 @@ class Entry < ApplicationRecord
   # calculation from a balance that still includes this entry.
   #
   # @return [void]
-  def sync_account_later
+  def sync_account_later(turbo_request_id: nil)
     sync_start_date = [ @earliest_saved_date, date_previously_was, date ].compact.min unless destroyed?
     @earliest_saved_date = nil
-    account.sync_later(window_start_date: sync_start_date)
+    options = { window_start_date: sync_start_date }
+    options[:turbo_request_id] = turbo_request_id if turbo_request_id
+    account.sync_later(**options)
 
     EntryScheduledSyncJob.schedule_for(self) if !destroyed? && scheduled?
   end
