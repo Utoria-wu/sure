@@ -9,6 +9,18 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     @entry = entries(:transaction)
   end
 
+  test "new income and expense default to the current ledger time" do
+    @user.family.update!(timezone: "Asia/Shanghai")
+    travel_to Time.utc(2026, 11, 29, 17, 8) do
+      %w[inflow outflow].each do |nature|
+        get new_transaction_path(account_id: accounts(:depository).id, nature: nature)
+
+        assert_response :success
+        assert_select "input[name='entry[transaction_time]'][value='01:08']"
+      end
+    end
+  end
+
   # Bills has always linked out to transactions. Until now nothing linked back,
   # so a transaction that settled a bill was a dead end. The link-back is part
   # of the preview-gated bills surface, so the viewer needs the flag.

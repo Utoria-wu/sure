@@ -163,7 +163,7 @@ Choose **Expense** or **Income** to see the categories available for that type. 
 
 You can also type in **Description** first. One character is enough to search, including a single Chinese character. Choose a suggestion to fill in the description and its usual category. If you already picked a category, the search stays within it. You can always enter your own description and set the account and amount for this transaction.
 
-For a new **Expense**, **Time** starts at the current hour and minute in your ledger’s time zone when you open the form. You can edit or clear it before saving.
+For a new **Expense** or **Income**, **Time** starts at the current hour and minute in your ledger’s time zone when you open the form. You can edit or clear it before saving.
 
 ### Uploading statements
 
