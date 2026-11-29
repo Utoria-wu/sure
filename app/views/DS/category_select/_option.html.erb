@@ -6,24 +6,23 @@
         data-category-select-target="option"
         data-value="<%= category.id %>"
         data-category-id="<%= category.id %>"
+        data-category-parent-id="<%= category.parent_id %>"
         data-category-name="<%= category.name %>"
         data-category-display-label="<%= category.name %>"
         data-action="click->category-select#selectCategory"
-        class="flex items-center gap-2 w-full px-3 py-1.5 text-sm rounded-lg hover:bg-container-inset-hover <%= "bg-container-inset" if selected %>">
+        class="relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-sm text-primary hover:bg-container-inset-hover focus-ring <%= "bg-container-inset" if selected %>">
 
-  <span class="check-icon w-4 <%= "invisible" unless selected %>">
-    <%= view_helpers.icon("check") %>
+  <span class="check-icon absolute right-1 top-1 <%= "invisible" unless selected %>" aria-hidden="true">
+    <%= view_helpers.icon("check", size: "sm") %>
   </span>
 
+  <%= view_helpers.icon(category.lucide_icon.presence || "shapes", size: "lg") %>
+  <span class="max-w-full break-words"><%= category.name %></span>
   <% if category.parent_id.present? %>
-    <span class="ml-2 shrink-0"
-          data-testid="category-select-subcategory-indicator"
-          style="color: <%= category.color %>">
-      <%= view_helpers.icon("corner-down-right", size: "sm", color: "current") %>
-    </span>
+    <span class="hidden max-w-full break-words text-xs text-secondary" data-category-parent-caption data-testid="category-select-subcategory-indicator"></span>
   <% end %>
 
-  <span data-category-select-badge>
+  <span data-category-select-badge hidden>
     <%= view_helpers.render partial: "categories/badge",
                             formats: [ :html ],
                             locals: { category: category } %>

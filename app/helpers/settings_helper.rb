@@ -39,7 +39,7 @@ module SettingsHelper
 
     adjacent = visible_settings[adjacent_index]
 
-    render partial: "settings/settings_nav_link_large", locals: {
+    render partial: "settings/settings_nav_link_compact", locals: {
       path: send(adjacent[:path]),
       direction: offset > 0 ? "next" : "previous",
       title: setting_name(adjacent)
@@ -157,20 +157,12 @@ module SettingsHelper
   def settings_nav_footer
     previous_setting = adjacent_setting(request.path, -1)
     next_setting = adjacent_setting(request.path, 1)
+    return unless previous_setting || next_setting
 
-    content_tag :div, class: "hidden md:flex flex-row justify-between gap-4" do
-      concat(previous_setting)
-      concat(next_setting)
-    end
-  end
-
-  def settings_nav_footer_mobile
-    previous_setting = adjacent_setting(request.path, -1)
-    next_setting = adjacent_setting(request.path, 1)
-
-    content_tag :div, class: "md:hidden flex flex-col gap-4 pb-[env(safe-area-inset-bottom)]" do
-      concat(previous_setting)
-      concat(next_setting)
+    tag.nav aria: { label: t("settings.adjacent_navigation.label") },
+            data: { settings_nav_compact: true },
+            class: "mt-8 flex items-center justify-between gap-2 border-t border-tertiary pt-1" do
+      safe_join([ previous_setting, next_setting ])
     end
   end
 

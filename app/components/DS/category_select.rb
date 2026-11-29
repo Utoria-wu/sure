@@ -1,5 +1,5 @@
 class DS::CategorySelect < DesignSystemComponent
-  attr_reader :form, :categories, :selected_id, :disabled, :auto_submit, :blank_label, :locked
+  attr_reader :form, :categories, :selected_id, :disabled, :auto_submit, :blank_label, :locked, :inline
 
   def initialize(
     form:,
@@ -9,8 +9,10 @@ class DS::CategorySelect < DesignSystemComponent
     disabled: false,
     auto_submit: false,
     blank_label: nil,
+    inline: false,
     locked: false
   )
+    @inline = inline
     @form = form
     @categories = categories
     @selected_id = selected_id&.to_s

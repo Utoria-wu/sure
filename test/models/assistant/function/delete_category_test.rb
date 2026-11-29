@@ -8,32 +8,32 @@ class Assistant::Function::DeleteCategoryTest < ActiveSupport::TestCase
     @fn = Assistant::Function::DeleteCategory.new(@user)
   end
 
-  test "deletes category and uncategorizes its transactions" do
+  test "rejects deletion when the category has transactions" do
     transaction = transactions(:one)
     assert_equal @category, transaction.category
 
     result = @fn.call("id" => @category.id)
 
-    assert result[:success]
-    assert_not Category.exists?(@category.id)
-    assert_nil transaction.reload.category_id
+    assert_equal "category_in_use", result[:error]
+    assert Category.exists?(@category.id)
+    assert_equal @category, transaction.reload.category
   end
 
-  test "moves transactions to the replacement category" do
+  test "does not implicitly merge transactions into a replacement" do
     transaction = transactions(:one)
     replacement = categories(:income)
 
     result = @fn.call("id" => @category.id, "replacement_id" => replacement.id)
 
-    assert result[:success]
-    assert_equal replacement.id, result[:replacement_id]
-    assert_equal replacement, transaction.reload.category
+    assert_equal "category_in_use", result[:error]
+    assert_equal @category, transaction.reload.category
   end
 
   test "promotes subcategories of a deleted parent to top-level" do
-    sub = categories(:subcategory)
+    parent = @family.categories.create!(name: "Empty parent", color: Category::COLORS.first, lucide_icon: "shapes")
+    sub = @family.categories.create!(name: "Empty child", color: parent.color, lucide_icon: "shapes", parent: parent)
 
-    @fn.call("id" => @category.id)
+    assert @fn.call("id" => parent.id)[:success]
 
     assert_nil sub.reload.parent_id
   end
@@ -55,12 +55,12 @@ class Assistant::Function::DeleteCategoryTest < ActiveSupport::TestCase
     assert_equal @category, transactions(:one).reload.category
   end
 
-  test "null replacement_id uncategorizes like an omitted one" do
+  test "null replacement_id still blocks deletion for a used category" do
     result = @fn.call("id" => @category.id, "replacement_id" => nil)
 
-    assert result[:success]
-    assert_not Category.exists?(@category.id)
-    assert_nil transactions(:one).reload.category_id
+    assert_equal "category_in_use", result[:error]
+    assert Category.exists?(@category.id)
+    assert_equal @category, transactions(:one).reload.category
   end
 
   test "soft error when replacement is the category itself" do

@@ -1,5 +1,10 @@
 <div class="relative"
      data-controller="category-select"
+     <% if inline %>
+       data-category-select-orders-value="<%= Category::DisplayOrder.new(Current.user, categories).picker_orders.to_json %>"
+       data-category-select-directions-value="<%= Category::PickerDirections.for(categories, user: Current.user).to_json %>"
+     <% end %>
+     data-category-select-inline-value="<%= inline %>"
      data-category-select-create-url-value="<%= helpers.categories_path(format: :json) %>"
      data-category-select-default-color-value="<%= Category::COLORS.first %>"
      data-category-select-disabled-value="<%= disabled %>"
@@ -8,38 +13,62 @@
      data-category-select-create-label-value="<%= helpers.t("transactions.form.create_category", name: "__CATEGORY_NAME__") %>"
      data-category-select-create-error-message-value="<%= helpers.t("transactions.form.create_category_error") %>"
      data-category-select-parent-picker-label-value="<%= helpers.t("transactions.form.choose_parent", name: "__CATEGORY_NAME__") %>"
-     data-action="click@window->category-select#handleOutsideClick">
+     data-action="click@window->category-select#handleOutsideClick transaction-type-tabs:change@window->category-select#switchNature">
 
-  <div class="form-field">
-    <div class="form-field__body">
-      <%= form.label :category_id,
-                     helpers.t("transactions.form.category"),
-                     class: "form-field__label" %>
-
-      <button type="button"
-              id="<%= trigger_id %>"
-              class="form-field__input min-h-7 flex items-center gap-2 pr-8"
-              data-category-select-target="button"
-              data-action="click->category-select#toggle"
-              aria-haspopup="listbox"
-              aria-expanded="false"
-              aria-controls="<%= menu_id %>"
-              <%= "disabled" if disabled %>>
-
-        <span data-category-select-target="selectionContainer"
-              class="text-secondary">
-          <% selected = selected_category %>
-
-          <% if selected %>
-            <%= render partial: "categories/badge",
-                       locals: { category: selected } %>
-          <% else %>
-            <%= helpers.t("transactions.form.category_prompt") %>
-          <% end %>
-        </span>
+  <% if inline %>
+    <div class="flex h-9 min-w-0 items-center gap-2">
+      <button type="button" id="<%= trigger_id %>" class="flex shrink-0 items-center gap-1 rounded-md px-1 py-1 text-sm font-medium text-primary focus-ring"
+              aria-controls="<%= menu_id %>" data-category-select-target="button" data-action="category-select#showGroups">
+        <%= helpers.icon("layout-grid", size: "sm") %>
+        <%= helpers.t("category_browser.all_groups") %>
+      </button>
+      <label class="flex shrink-0 items-center gap-1 text-xs text-secondary">
+        <input type="checkbox" data-category-select-target="allDirections" data-action="change->category-select#changeScope">
+        <%= helpers.t("category_browser.show_both") %>
+      </label>
+      <span class="ml-auto min-w-0 truncate text-secondary" aria-live="polite" data-category-select-target="selectionContainer">
+        <% if selected_category %>
+          <%= render partial: "categories/badge", locals: { category: selected_category } %>
+        <% end %>
+      </span>
+      <button type="button" class="rounded-md p-1 text-secondary focus-ring hover:bg-container-inset-hover <%= "invisible" if selected_id.blank? %>"
+              aria-label="<%= helpers.t("category_browser.clear_selection") %>" title="<%= helpers.t("category_browser.clear_selection") %>"
+              data-category-select-target="clear" data-action="category-select#clearSelection">
+        <%= helpers.icon("x", size: "sm") %>
       </button>
     </div>
-  </div>
+  <% else %>
+    <div class="form-field">
+      <div class="form-field__body">
+        <%= form.label :category_id,
+                       helpers.t("transactions.form.category"),
+                       class: "form-field__label" %>
+
+        <button type="button"
+                id="<%= trigger_id %>"
+                class="form-field__input min-h-7 flex items-center gap-2 pr-8"
+                data-category-select-target="button"
+                data-action="click->category-select#toggle"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                aria-controls="<%= menu_id %>"
+                <%= "disabled" if disabled %>>
+
+          <span data-category-select-target="selectionContainer"
+                class="text-secondary">
+            <% selected = selected_category %>
+
+            <% if selected %>
+              <%= render partial: "categories/badge",
+                         locals: { category: selected } %>
+            <% else %>
+              <%= helpers.t("transactions.form.category_prompt") %>
+            <% end %>
+          </span>
+        </button>
+      </div>
+    </div>
+  <% end %>
 
   <input type="hidden"
          name="<%= field_name %>"
@@ -49,7 +78,8 @@
          <%= "disabled" if disabled %>>
 
   <% unless disabled %>
-    <div class="absolute z-50 p-1.5 w-full min-w-48 rounded-lg shadow-lg bg-container mt-1.5 hidden"
+    <div id="<%= menu_id %>" role="<%= inline ? "region" : "dialog" %>" aria-labelledby="<%= trigger_id %>"
+         class="<%= inline ? "mt-1 flex h-60 max-h-[40svh] flex-col rounded-lg border border-primary bg-container p-2" : "absolute z-50 p-2 w-full rounded-lg shadow-lg bg-container mt-1.5" %> <%= "hidden" unless inline %>"
          data-category-select-target="menu"
          data-action="keydown.esc->category-select#escape">
 
@@ -62,10 +92,23 @@
         }
       ) %>
 
-      <div class="flex flex-col gap-1 max-h-64 overflow-auto mt-1"
-           id="<%= menu_id %>"
-           role="listbox"
-           data-category-select-target="list">
+      <% groups = Category::Group.for(categories) %>
+      <div class="mt-2 <%= "min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" if inline %>" data-category-select-target="list">
+        <div class="<%= "flex min-w-0 gap-2" unless inline %>">
+          <div data-category-select-target="groupList"
+               class="<%= inline ? "grid grid-cols-4 sm:grid-cols-5 gap-1" : "w-1/3 shrink-0 max-h-64 overflow-y-auto border-r border-primary pr-1" %>"
+               role="group" aria-label="<%= helpers.t("category_browser.groups") %>">
+            <% groups.each_with_index do |group, index| %>
+              <%= render "categories/group_button", category: group.category, active: !inline && index.zero?, tile: inline, children: group.subcategories.any?,
+                    data: { category_select_target: "group", group_id: group.category.id, group_name: group.name, action: "click->category-select#chooseGroup" } %>
+            <% end %>
+            <template data-category-select-target="groupTemplate">
+              <%= render "categories/group_button", category: nil, active: false, tile: inline,
+                    data: { category_select_target: "group", action: "click->category-select#chooseGroup" } %>
+            </template>
+          </div>
+          <div class="min-w-0 grow <%= "max-h-64 overflow-y-auto" unless inline %>" data-category-select-target="choiceRows">
+          <div class="grid <%= inline ? "grid-cols-4 sm:grid-cols-5" : "grid-cols-2" %> gap-1" role="listbox" aria-label="<%= helpers.t("transactions.form.category") %>">
 
         <% if blank_label.present? %>
           <button type="button"
@@ -73,10 +116,11 @@
                   aria-selected="<%= selected_id.blank? %>"
                   data-category-select-target="option"
                   data-category-id=""
+                  data-category-parent-id=""
                   data-category-name="<%= blank_label %>"
                   data-category-display-label="<%= blank_label %>"
                   data-action="click->category-select#selectCategory"
-                  class="flex items-center gap-2 w-full px-3 py-1.5 text-sm rounded-lg hover:bg-container-inset-hover <%= "bg-container-inset" if selected_id.blank? %>">
+                  class="col-span-full flex items-center gap-2 w-full px-2 py-1.5 text-sm rounded-lg hover:bg-container-inset-hover <%= "bg-container-inset" if selected_id.blank? %>">
             <span class="check-icon w-4 <%= "invisible" unless selected_id.blank? %>">
               <%= helpers.icon("check") %>
             </span>
@@ -86,7 +130,7 @@
           </button>
         <% end %>
 
-        <% Category::Group.for(categories).each do |group| %>
+        <% groups.each do |group| %>
           <%= render partial: "DS/category_select/option",
                      locals: {
                        category: group.category,
@@ -103,6 +147,7 @@
                        } %>
           <% end %>
         <% end %>
+          </div>
 
         <%= render DS::ActionRow.new(
               icon: "plus",
@@ -127,11 +172,13 @@
 
         <p class="hidden px-3 py-1 text-xs text-secondary"
            data-category-select-target="emptyMessage"><%= helpers.t("transactions.form.no_matching_categories") %></p>
+          </div>
+        </div>
       </div>
 
       <%# Shown in place of the list after "Add as a subcategory…": pick a top-level parent. %>
       <%# Only top-level categories can be parents (categories are at most two levels deep). %>
-      <div class="hidden flex-col gap-1 mt-1"
+      <div class="hidden flex-col gap-1 mt-1 <%= "min-h-0 flex-1 overflow-y-auto overscroll-contain" if inline %>"
            data-category-select-target="parentPicker"
            role="group"
            aria-labelledby="<%= parent_label_id %>">
@@ -148,7 +195,7 @@
              data-category-select-target="parentPickerLabel"></p>
         </div>
 
-        <div class="flex flex-col gap-1 max-h-64 overflow-auto"
+        <div class="flex flex-col gap-1 <%= "max-h-64 overflow-auto" unless inline %>"
              data-category-select-target="parentRows">
           <% parent_options.each do |parent| %>
             <%= render DS::ActionRow.new(

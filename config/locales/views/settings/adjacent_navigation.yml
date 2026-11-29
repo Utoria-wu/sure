@@ -1,0 +1,12 @@
+en:
+  settings:
+    adjacent_navigation:
+      label: Previous and next settings
+zh-CN:
+  settings:
+    adjacent_navigation:
+      label: 设置页面切换
+zh-TW:
+  settings:
+    adjacent_navigation:
+      label: 設定頁面切換

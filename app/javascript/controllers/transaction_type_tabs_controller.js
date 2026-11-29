@@ -11,7 +11,10 @@ export default class extends Controller {
     event.preventDefault();
 
     const selectedTab = event.currentTarget;
-    this.natureFieldTarget.value = selectedTab.dataset.nature;
+    if (this.natureFieldTarget.value !== selectedTab.dataset.nature) {
+      this.natureFieldTarget.value = selectedTab.dataset.nature;
+      this.dispatch("change", { detail: { nature: selectedTab.dataset.nature } });
+    }
 
     this.tabTargets.forEach((tab) => {
       const isActive = tab === selectedTab;

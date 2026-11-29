@@ -1,0 +1,14 @@
+<%# locals: (category:, active:, data:, tile: false, children: false) %>
+<% style = tile ? "relative flex-col justify-center gap-1 min-h-16 text-center" : "min-h-10 gap-2 text-left" %>
+<%= tag.button type: "button", data: data, aria: { pressed: active },
+      class: "flex w-full min-w-0 items-center rounded-md px-2 py-2 text-sm text-primary hover:bg-container-inset-hover aria-pressed:bg-container-inset aria-pressed:font-semibold focus-ring #{style}" do %>
+  <% if category || tile %>
+    <%= icon(category&.lucide_icon.presence || "shapes", size: tile ? "lg" : "sm", class: "shrink-0") %>
+  <% end %>
+  <span data-category-group-label class="min-w-0 max-w-full break-words"><%= category&.name %></span>
+  <% if tile %>
+    <span data-category-branch class="absolute right-1 top-1 text-secondary <%= "hidden" unless children %>">
+      <%= icon("chevron-down", size: "sm") %>
+    </span>
+  <% end %>
+<% end %>

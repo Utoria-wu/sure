@@ -1,4 +1,6 @@
 class Category < ApplicationRecord
+  class InUseError < StandardError; end
+
   has_many :transactions, dependent: :nullify, class_name: "Transaction"
   has_many :import_mappings, as: :mappable, dependent: :destroy, class_name: "Import::Mapping"
 
@@ -188,8 +190,7 @@ class Category < ApplicationRecord
       category_ids = Array(category_ids).compact
       return {} if category_ids.empty?
 
-      family.transactions
-            .where(category_id: category_ids)
+      Transaction.where(category_id: family.categories.where(id: category_ids).select(:id))
             .distinct
             .pluck(:category_id)
             .index_with(true)
@@ -354,6 +355,25 @@ class Category < ApplicationRecord
 
   def inherit_color_from_parent
     self.color = parent.color if subcategory? && parent
+  end
+
+  def self.destroy_unused!(family:, category: nil)
+    transaction do
+      scope = family.categories
+      scope = scope.where(id: category.id).or(scope.where(parent_id: category.id)) if category
+      # The transaction foreign key makes concurrent assignments wait for these row locks.
+      locked = scope.reorder(:id).lock.to_a
+      raise InUseError if Transaction.exists?(category_id: locked.map(&:id))
+
+      targets = category ? locked.select { |record| record.id == category.id } : locked
+      targets.each(&:destroy!)
+    end
+  end
+
+  def used_by_transactions?
+    scope = family.categories
+    ids = scope.where(id: id).or(scope.where(parent_id: id)).select(:id)
+    Transaction.exists?(category_id: ids)
   end
 
   def replace_and_destroy!(replacement)

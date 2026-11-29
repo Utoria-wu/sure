@@ -1,4 +1,4 @@
-<%# locals: (title:, categories:, family: nil, category_groups: nil, category_ids_with_transactions: nil) %>
+<%# locals: (title:, categories:, family: nil, nature: nil, category_groups: nil, category_ids_with_transactions: nil) %>
 <% category_groups ||= Category::Group.for(categories) %>
 <% if category_ids_with_transactions.nil? %>
   <% category_ids_with_transactions = if categories.any? && family
@@ -7,33 +7,66 @@
     {}
   end %>
 <% end %>
+<% active_group = category_groups.find { |group| group.category.id == params[:category_group] } %>
 
-<div class="rounded-xl bg-container-inset space-y-1 p-1">
-  <div class="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-secondary uppercase">
-    <p><%= title %></p>
-    <span class="text-subdued">&middot;</span>
-    <p><%= categories.count %></p>
+<div class="rounded-xl bg-container p-2 shadow-border-xs" data-controller="category-browser">
+  <% count = category_groups.sum { |group| 1 + group.subcategories.size } %>
+  <div class="flex items-center gap-2 border-b border-tertiary pb-1">
+    <%= render DS::SearchInput.new(
+          variant: :embedded, class: "min-w-0 grow rounded-lg focus-within:ring-1 focus-within:ring-primary",
+          placeholder: t("transactions.form.category_search_placeholder"),
+          data: { category_browser_target: "search", action: "input->category-browser#filter" }) %>
+    <span class="shrink-0 pr-2 text-xs tabular-nums text-secondary" aria-label="<%= "#{title} · #{count}" %>"><%= count %></span>
+    <% if nature && !Current.user.guest? %>
+      <%= render DS::Link.new(text: t("category_browser.reorder"), icon: "arrow-up-down", size: :sm, variant: :outline,
+            href: categories_path(nature: nature, sort: 1, category_group: active_group&.category&.id),
+            data: { category_browser_target: "sort" }) %>
+    <% end %>
   </div>
 
-  <div class="shadow-border-xs rounded-lg bg-container">
-    <div class="overflow-hidden rounded-lg">
-      <% category_groups.each_with_index do |group, idx| %>
-        <%= render "categories/category",
-                   category: group.category,
-                   subcategories: group.subcategories,
-                   has_transactions: category_ids_with_transactions.key?(group.category.id) %>
-
-        <% group.subcategories.each do |subcategory| %>
-          <%= render "categories/category",
-                     category: subcategory,
-                     subcategories: [],
-                     has_transactions: category_ids_with_transactions.key?(subcategory.id) %>
-        <% end %>
-
-        <% unless idx == category_groups.count - 1 %>
-          <%= render "shared/ruler" %>
-        <% end %>
+  <div data-category-browser-target="overview" <%= "hidden" if active_group %>>
+    <ul class="grid gap-1 p-1 pt-2 sm:grid-cols-2" aria-label="<%= t("category_browser.groups") %>">
+      <% category_groups.each do |group| %>
+        <li>
+          <%= link_to categories_path(nature: nature, category_group: group.category.id),
+                class: "flex min-h-12 min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-sm text-primary hover:bg-container-inset focus-ring",
+                data: { category_browser_target: "group", group_id: group.category.id, action: "click->category-browser#navigate" } do %>
+            <%= icon(group.category.lucide_icon.presence || "shapes", size: "md", class: "shrink-0") %>
+            <span class="min-w-0 grow break-words"><%= group.name %></span>
+            <% if group.subcategories.any? %>
+              <span class="text-xs tabular-nums text-secondary" aria-label="<%= t("category_browser.child_count", count: group.subcategories.size) %>"><%= group.subcategories.size %></span>
+            <% end %>
+            <%= icon("chevron-right", size: "sm", class: "shrink-0 text-secondary") %>
+          <% end %>
+        </li>
       <% end %>
-    </div>
+    </ul>
+  </div>
+
+  <div class="px-1 pt-1" data-category-browser-target="detail" <%= "hidden" unless active_group %>>
+    <%= link_to categories_path(nature: nature), class: "inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 text-sm text-secondary hover:bg-container-inset hover:text-primary focus-ring pointer-coarse:min-h-11",
+          data: { category_browser_target: "back", action: "click->category-browser#navigate" } do %>
+      <%= icon("arrow-left", size: "sm") %>
+      <%= t("category_browser.all_groups") %>
+    <% end %>
+  </div>
+
+  <div class="space-y-2 p-1" data-category-browser-target="results" <%= "hidden" unless active_group %>>
+    <% category_groups.each do |group| %>
+      <section data-category-browser-target="panel" data-group-id="<%= group.category.id %>"
+               data-group-name="<%= group.name %>" <%= "hidden" unless group == active_group %>>
+        <%= render "categories/category",
+              category: group.category,
+              has_transactions: category_ids_with_transactions.key?(group.category.id) ||
+                group.subcategories.any? { |child| category_ids_with_transactions.key?(child.id) } %>
+        <div class="divide-y divide-tertiary pl-2">
+          <% group.subcategories.each do |subcategory| %>
+            <%= render "categories/category", category: subcategory,
+                  has_transactions: category_ids_with_transactions.key?(subcategory.id) %>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+    <p class="p-3 text-sm text-secondary" data-category-browser-target="empty" role="status" hidden><%= t("transactions.form.no_matching_categories") %></p>
   </div>
 </div>

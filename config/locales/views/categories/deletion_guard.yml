@@ -1,0 +1,24 @@
+en:
+  categories:
+    deletion_guard:
+      unavailable: Cannot delete
+      in_use: This category or one of its subcategories has transactions and cannot be deleted.
+      bulk_unavailable: Delete all unavailable · categories in use
+      bulk_in_use: Some categories have transactions. No categories were deleted.
+      confirm: Delete category
+zh-CN:
+  categories:
+    deletion_guard:
+      unavailable: 不能删除
+      in_use: 该分类或其子分类下有账单，不能删除。
+      bulk_unavailable: 存在有账单的分类，不能全部删除
+      bulk_in_use: 部分分类下有账单，未删除任何分类。
+      confirm: 删除分类
+zh-TW:
+  categories:
+    deletion_guard:
+      unavailable: 無法刪除
+      in_use: 此分類或其子分類下有帳單，無法刪除。
+      bulk_unavailable: 存在有帳單的分類，無法全部刪除
+      bulk_in_use: 部分分類下有帳單，未刪除任何分類。
+      confirm: 刪除分類

@@ -50,6 +50,22 @@ class CategoriesControllerTest < ActionDispatch::IntegrationTest
     assert_empty queries.grep(/FROM "transactions" WHERE "transactions"\."category_id" =/)
   end
 
+  test "reorder persists sibling priority in the selected direction only" do
+    parent = @family.categories.create!(name: "Ordered group")
+    first, second = %w[Alpha Beta].map { |name| @family.categories.create!(name: name, parent: parent) }
+    url = reorder_categories_url(nature: "inflow", category_group: parent.id)
+
+    patch url, params: { category_ids: [ second.id, first.id ] }, as: :json
+    assert_response :no_content
+    order = Category::DisplayOrder.new(@user.reload, @family.categories.to_a)
+    assert_equal [ second, first ], order.groups("inflow").find { |group| group.category == parent }.subcategories
+    assert_equal [ first, second ], order.groups("outflow").find { |group| group.category == parent }.subcategories
+
+    patch url, params: { category_ids: [ parent.id, first.id ] }, as: :json
+    assert_response :unprocessable_entity
+    assert_equal [ second.id, first.id ], @user.reload.preferences.dig("category_order", "inflow", parent.id)
+  end
+
   test "new" do
     get new_category_url
     assert_response :success
@@ -196,6 +212,35 @@ class CategoriesControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to accounts_url
+  end
+
+  test "direct delete preserves a parent whose only transactions belong to a child" do
+    parent = @family.categories.create!(name: "Protected parent", color: Category::COLORS.first, lucide_icon: "shapes")
+    child = @family.categories.create!(name: "Protected child", color: parent.color, lucide_icon: "shapes", parent: parent)
+    @transaction.update!(category: child)
+
+    get categories_url
+    assert_select "#category_#{parent.id} a[href=?]", new_category_deletion_path(parent), text: "Cannot delete"
+
+    assert_no_difference "Category.count" do
+      delete category_url(parent)
+    end
+    assert_redirected_to categories_url
+    assert_match(/cannot be deleted/, flash[:alert])
+    assert_equal parent, child.reload.parent
+    assert_equal child, @transaction.reload.category
+  end
+
+  test "bulk delete rejects the entire request if a category has transactions" do
+    existing_category = @transaction.category
+    assert existing_category
+
+    assert_no_difference "Category.count" do
+      delete destroy_all_categories_url
+    end
+    assert_redirected_to categories_url
+    assert_match(/No categories were deleted/, flash[:alert])
+    assert_equal existing_category, @transaction.reload.category
   end
 
   test "guest cannot destroy category" do

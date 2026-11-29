@@ -1,4 +1,5 @@
 <%# locals: (entry:, account_currencies:, manual_accounts:, categories:, merchants:, tags:) %>
+<% nature = params.dig(:entry, :nature) || params[:nature] || "outflow" %>
 <% auto_generate_names = Current.family.auto_generate_transaction_names? %>
 
 <%= styled_form_with model: entry, url: transactions_path, class: "space-y-4", data: { controller: auto_generate_names ? "transaction-form transaction-name-preview category-suggestion" : "transaction-form category-suggestion", action: "formdata->category-suggestion#syncName hw-combobox:selection->category-suggestion#onNameSuggestionSelected turbo:before-cache@document->transaction-form#refreshIdempotencyKey pageshow@window->transaction-form#refreshIdempotencyKeyIfPersisted", transaction_form_exchange_rate_url_value: exchange_rate_path, transaction_form_account_currencies_value: account_currencies.to_json } do |f| %>
@@ -7,9 +8,9 @@
   <% end %>
 
   <section data-controller="transaction-type-tabs">
-    <%= render "shared/transaction_type_tabs", active_tab: params[:nature] == "inflow" ? "income" : "expense", account_id: params[:account_id] %>
+    <%= render "shared/transaction_type_tabs", active_tab: nature == "inflow" ? "income" : "expense", account_id: params[:account_id] %>
 
-    <%= f.hidden_field :nature, value: params[:nature] || "outflow", data: { "transaction-type-tabs-target": "natureField" } %>
+    <%= f.hidden_field :nature, value: nature, data: { "transaction-type-tabs-target": "natureField" } %>
     <%= f.hidden_field :entryable_type, value: "Transaction" %>
     <%# Anti-double-submit token: a fresh UUID per page load, echoed back on
         submit. TransactionsController#create uses it to recognize a repeat
@@ -23,6 +24,19 @@
         redirect a distinct submission onto that old one. %>
     <%= hidden_field_tag "entry[idempotency_key]", new_transaction_idempotency_key, data: { "transaction-form-target": "idempotencyKey" } %>
   </section>
+
+  <div data-category-suggestion-target="categoryField" data-action="change->category-suggestion#onCategorySelected">
+    <%= f.fields_for :entryable do |ef| %>
+      <%= render DS::CategorySelect.new(
+        form: ef,
+        categories: categories,
+        inline: true,
+        selected_id: ef.object.category_id,
+        blank_label: t(".category_prompt"),
+        locked: Current.family.categories_locked?
+      ) %>
+    <% end %>
+  </div>
 
   <section class="space-y-2">
     <div class="form-field combobox">
@@ -54,18 +68,6 @@
       help_text: t("transactions.discount_amount_help"),
       min: 0,
       step: "0.0001" %>
-
-    <div data-category-suggestion-target="categoryField" data-action="change->category-suggestion#onCategorySelected">
-      <%= f.fields_for :entryable do |ef| %>
-        <%= render DS::CategorySelect.new(
-        form: ef,
-        categories: categories,
-        selected_id: ef.object.category_id,
-        blank_label: t(".category_prompt"),
-        locked: Current.family.categories_locked?
-      ) %>
-      <% end %>
-    </div>
 
     <%= f.date_field :date,
       label: t(".date"),

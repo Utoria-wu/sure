@@ -9,8 +9,8 @@
       </div>
     </div>
 
-    <main id="main" class="grow flex h-full" data-notification-tray-target="main">
-      <div class="relative max-w-4xl mx-auto flex flex-col w-full h-full">
+    <main id="main" class="grow flex min-w-0 h-full" data-notification-tray-target="main">
+      <div class="relative mx-auto flex h-full w-full max-w-4xl flex-col">
         <div data-controller="settings-scroll" class="grow flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain [-webkit-overflow-scrolling:touch]">
           <div class="sticky top-0 z-10 px-3 md:px-10 pt-1.5 md:pt-3 pb-3 bg-surface border-b border-tertiary shrink-0">
             <% if content_for?(:breadcrumbs) %>
@@ -35,13 +35,10 @@
             </div>
           </div>
 
-          <div class="grow space-y-4 px-3 md:px-10 pb-20 pt-4">
+          <div class="grow space-y-4 px-3 pt-4 pb-[env(safe-area-inset-bottom)] md:px-10">
             <%= yield :system_alerts %>
             <%= yield %>
-            <%= settings_nav_footer_mobile %>
-            <div class="my-4">
-              <%= settings_nav_footer %>
-            </div>
+            <%= settings_nav_footer %>
           </div>
         </div>
       </div>

@@ -7,37 +7,32 @@ class Category::DeletionsControllerTest < ActionDispatch::IntegrationTest
     ensure_tailwind_build
   end
 
-  test "new" do
+  test "shows a warning with no delete form for a used category" do
     get new_category_deletion_url(@category)
+
     assert_response :success
-    assert_select "turbo-frame#modal"
-    assert_select "turbo-frame#modal button span.min-w-0.truncate", text: /Delete "Food & Drink" and leave uncategorized/
+    assert_select "turbo-frame#modal", text: /has transactions and cannot be deleted/
+    assert_select "turbo-frame#modal form", count: 0
   end
 
-  test "create with replacement" do
-    replacement_category = categories(:income)
+  test "blocks posts with or without a replacement for a used category" do
+    transaction = transactions(:one)
 
-    assert_not_empty @category.transactions
-
-    assert_difference "Category.count", -1 do
-      assert_difference "replacement_category.transactions.count", @category.transactions.count do
-        post category_deletions_url(@category),
-          params: { replacement_category_id: replacement_category.id }
+    [ {}, { replacement_category_id: categories(:income).id } ].each do |params|
+      assert_no_difference "Category.count" do
+        post category_deletions_url(@category), params: params
       end
+      assert_redirected_to categories_url
+      assert_match(/has transactions and cannot be deleted/, flash[:alert])
+      assert_equal @category, transaction.reload.category
     end
-
-    assert_redirected_to transactions_url
   end
 
-  test "create without replacement" do
-    assert_not_empty @category.transactions
-
+  test "an unused category can still be deleted" do
+    empty = @category.family.categories.create!(name: "Empty", color: Category::COLORS.first, lucide_icon: "shapes")
     assert_difference "Category.count", -1 do
-      assert_difference "Transaction.where(category: nil).count", @category.transactions.count do
-        post category_deletions_url(@category)
-      end
+      post category_deletions_url(empty)
     end
-
     assert_redirected_to transactions_url
   end
 end

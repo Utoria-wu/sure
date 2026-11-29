@@ -1,0 +1,29 @@
+en:
+  category_browser:
+    groups: Parent categories
+    edit_named: Edit %{name}
+    all_groups: All categories
+    show_both: Show both types
+    reorder: Reorder
+    clear_selection: Clear category
+    child_count:
+      one: "%{count} subcategory"
+      other: "%{count} subcategories"
+zh-CN:
+  category_browser:
+    groups: 一级分类
+    edit_named: 编辑%{name}
+    all_groups: 全部分类
+    show_both: 显示全部收支
+    reorder: 排序
+    clear_selection: 清除已选分类
+    child_count: "%{count} 个子分类"
+zh-TW:
+  category_browser:
+    groups: 一級分類
+    edit_named: 編輯%{name}
+    all_groups: 全部分類
+    show_both: 顯示全部收支
+    reorder: 排序
+    clear_selection: 清除已選分類
+    child_count: "%{count} 個子分類"

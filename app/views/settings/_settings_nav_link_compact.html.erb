@@ -1,0 +1,9 @@
+<%# locals: (path:, direction:, title:) %>
+<% previous = direction == "previous" %>
+<%= link_to path, rel: previous ? "prev" : "next",
+      aria: { label: "#{t("settings.settings_nav_link_large.#{direction}")} · #{title}" },
+      class: class_names("inline-flex min-h-8 min-w-0 max-w-1/2 items-center gap-1.5 rounded-md px-2 text-sm text-secondary hover:bg-container-inset hover:text-primary focus-ring pointer-coarse:min-h-11", "ms-auto" => !previous) do %>
+  <% if previous %><%= icon("arrow-left", size: "sm", class: "shrink-0") %><% end %>
+  <span class="truncate"><%= title %></span>
+  <% unless previous %><%= icon("arrow-right", size: "sm", class: "shrink-0") %><% end %>
+<% end %>

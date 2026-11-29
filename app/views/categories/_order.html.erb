@@ -1,0 +1,27 @@
+<%# locals: (nature:, group:, items:) %>
+<div class="rounded-xl bg-container p-2 shadow-border-xs">
+  <div class="flex items-center justify-between gap-2 border-b border-tertiary px-2 pb-2">
+    <span class="text-sm font-medium text-primary"><%= group&.name || t("category_browser.groups") %></span>
+    <%= render DS::Link.new(text: t("accounts.sidebar.sort_mode.done"), icon: "check", size: :sm, variant: :outline,
+          href: categories_path(nature: nature, category_group: group&.category&.id)) %>
+  </div>
+  <div class="grid gap-1 pt-2 sm:grid-cols-2" data-controller="sortable-list"
+       data-sortable-list-url-value="<%= reorder_categories_path(nature: nature, category_group: group&.category&.id) %>"
+       data-sortable-list-param-value="category_ids" data-sortable-list-drop-target-value="nearest"
+       data-sortable-list-save-timeout-value="10000"
+       data-action="dragover->sortable-list#dragOver drop->sortable-list#drop turbo:before-visit@window->sortable-list#saveBeforeVisit">
+    <% items.each do |category| %>
+      <button type="button" draggable="true" aria-grabbed="false" title="<%= t("accounts.sidebar.reorder_hint") %>"
+              class="flex min-h-12 min-w-0 cursor-grab items-center gap-2 rounded-lg px-2 text-left text-sm text-primary hover:bg-container-inset active:cursor-grabbing focus-ring"
+              data-sortable-list-target="item" data-sortable-list-id="<%= category.id %>"
+              data-action="dragstart->sortable-list#dragStart dragend->sortable-list#dragEnd keydown->sortable-list#handleKeyDown">
+        <span class="flex min-h-11 w-8 shrink-0 touch-none items-center justify-center text-secondary"
+              data-action="touchstart->sortable-list#touchStart touchmove->sortable-list#touchMove touchend->sortable-list#touchEnd touchcancel->sortable-list#touchCancel">
+          <%= icon("grip-vertical", size: "sm") %>
+        </span>
+        <%= icon(category.lucide_icon.presence || "shapes", size: "md") %>
+        <span class="min-w-0 break-words"><%= category.name %></span>
+      </button>
+    <% end %>
+  </div>
+</div>

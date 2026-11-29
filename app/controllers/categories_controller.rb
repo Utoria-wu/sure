@@ -8,13 +8,30 @@ class CategoriesController < ApplicationController
 
   def index
     @categories = Current.family.categories.alphabetically_by_hierarchy.to_a
-    @category_groups = Category::Group.for(@categories)
+    order = Category::DisplayOrder.new(Current.user, @categories)
+    @nature = params[:nature].in?(Category::DisplayOrder::NATURES) ? params[:nature] : "outflow"
+    @category_groups = order.groups(@nature)
+    if params[:nature].blank? && params[:category_group].present? && @category_groups.none? { |group| group.category.id == params[:category_group] }
+      @nature = "inflow"
+      @category_groups = order.groups(@nature)
+    end
     @category_ids_with_transactions = Category.ids_with_transactions(
       family: Current.family,
       category_ids: @categories.map(&:id)
     )
 
+    @categories.each do |category|
+      if category.parent_id && @category_ids_with_transactions.key?(category.id)
+        @category_ids_with_transactions[category.parent_id] = true
+      end
+    end
     render layout: "settings"
+  end
+
+  def reorder
+    order = Category::DisplayOrder.new(Current.user, Current.family.categories.to_a)
+    saved = order.save(params[:nature], params[:category_group].presence, params[:category_ids])
+    head(saved ? :no_content : :unprocessable_entity)
   end
 
   def new
@@ -90,14 +107,17 @@ class CategoriesController < ApplicationController
   end
 
   def destroy
-    @category.destroy
-
+    Category.destroy_unused!(family: Current.family, category: @category)
     redirect_back_or_to categories_path, notice: t(".success")
+  rescue Category::InUseError
+    redirect_back_or_to categories_path, alert: t("categories.deletion_guard.in_use")
   end
 
   def destroy_all
-    Current.family.categories.destroy_all
+    Category.destroy_unused!(family: Current.family)
     redirect_back_or_to categories_path, notice: t(".success")
+  rescue Category::InUseError
+    redirect_back_or_to categories_path, alert: t("categories.deletion_guard.bulk_in_use")
   end
 
   def bootstrap

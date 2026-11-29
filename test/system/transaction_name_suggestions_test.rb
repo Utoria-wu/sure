@@ -52,7 +52,6 @@ class TransactionNameSuggestionsTest < ApplicationSystemTestCase
 
   test "manual keyboard category selection and clearing survive subsequent name suggestions" do
     visit new_transaction_url(account_id: accounts(:depository).id)
-    find("[data-category-select-target='button']").click
     fill_in "Search categories", with: "Income"
     find_field("Search categories").send_keys(:enter)
     select_starbucks
@@ -140,8 +139,12 @@ class TransactionNameSuggestionsTest < ApplicationSystemTestCase
     end
 
     def choose_category(category)
-      find("[data-category-select-target='button']").click
-      find("[data-category-select-target='option'][data-category-id='#{category&.id}']").click
+      if category
+        fill_in "Search categories", with: category.name
+        find("[data-category-select-target='option'][data-category-id='#{category.id}']").click
+      else
+        find("[data-category-select-target='clear']").click
+      end
     end
 
     def assert_category(category)
