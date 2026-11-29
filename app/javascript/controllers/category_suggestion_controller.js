@@ -5,7 +5,7 @@ import { Controller } from "@hotwired/stimulus"
 // later-picked name has no usual category of its own. A manual category pick always
 // wins over the suggestion, even if the name field changes afterward.
 export default class extends Controller {
-  static targets = ["categoryField", "name"]
+  static targets = ["categoryField", "name", "historyOption"]
 
   connect() {
     // A category already present when the controller connects (e.g. prefilled from
@@ -26,6 +26,40 @@ export default class extends Controller {
     if (!event.target.matches('[data-category-select-target="hiddenInput"]')) return
 
     this.userPickedCategory = true
+    this.refreshHistory()
+    this.openForCategory = event.target.value || null
+  }
+
+  historyOptionTargetConnected(option) {
+    // Only a deliberate category choice with matching history opens the picker.
+    if (!this.openForCategory || option.dataset.categoryId !== this.openForCategory) return
+    this.openForCategory = null
+    if (this.nameTarget.value || !this.categoryFieldTarget.contains(document.activeElement)) return
+
+    this.nameTarget.focus({ preventScroll: true })
+    this.#descriptionPicker()?.open()
+  }
+
+  #descriptionPicker() {
+    return this.application.getControllerForElementAndIdentifier(
+      this.nameTarget.closest('[data-controller~="hw-combobox"]'), "hw-combobox"
+    )
+  }
+
+  refreshHistory() {
+    this.openForCategory = null
+    const picker = this.#descriptionPicker()
+    if (!picker) return
+
+    const url = new URL(picker.asyncSrcValue, window.location.href)
+    url.searchParams.set("nature", this.element.elements.namedItem("entry[nature]").value)
+    const category = this.#categoryHiddenInput()?.value
+    if (category) url.searchParams.set("category_id", category)
+    else url.searchParams.delete("category_id")
+
+    picker.asyncSrcValue = url.href
+    picker.listboxTarget.replaceChildren()
+    picker.filterAndSelect({ inputType: "insertText" })
   }
 
   onNameSuggestionSelected(event) {

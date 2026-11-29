@@ -22,10 +22,6 @@
         <%= helpers.icon("layout-grid", size: "sm") %>
         <%= helpers.t("category_browser.all_groups") %>
       </button>
-      <label class="flex shrink-0 items-center gap-1 text-xs text-secondary">
-        <input type="checkbox" data-category-select-target="allDirections" data-action="change->category-select#changeScope">
-        <%= helpers.t("category_browser.show_both") %>
-      </label>
       <span class="ml-auto min-w-0 truncate text-secondary" aria-live="polite" data-category-select-target="selectionContainer">
         <% if selected_category %>
           <%= render partial: "categories/badge", locals: { category: selected_category } %>

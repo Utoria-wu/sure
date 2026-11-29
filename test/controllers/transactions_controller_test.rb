@@ -589,6 +589,25 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "Starbucks", response.body
   end
 
+  test "category history and one-character searches respect direction and account access" do
+    category = categories(:food_and_drink)
+    create_transaction(name: "地铁通勤", category: category)
+    create_transaction(name: "地铁退款", category: category, amount: -5)
+    create_transaction(name: "地铁私账", category: category, account: accounts(:investment))
+    sign_in users(:family_member)
+
+    get name_suggestions_transactions_url(nature: "outflow", category_id: category.id), as: :turbo_stream
+    assert_response :success
+    assert_match "地铁通勤", response.body
+    assert_no_match "地铁退款", response.body
+    assert_no_match "地铁私账", response.body
+
+    get name_suggestions_transactions_url(nature: "inflow", q: "地"), as: :turbo_stream
+    assert_response :success
+    assert_match "地铁退款", response.body
+    assert_no_match "地铁通勤", response.body
+  end
+
   test "name_suggestions returns no options when no past transaction matches" do
     get name_suggestions_transactions_url(q: "no such merchant"), as: :turbo_stream
 

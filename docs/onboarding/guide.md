@@ -157,6 +157,14 @@ You will now see the transaction you added in your **transaction history**, as w
 
 <img width="566" height="587" alt="Filled-out expense form" src="assets/guide-expense-form.png" />
 
+### Reusing a description
+
+Choose **Expense** or **Income** to see the categories available for that type. Shared categories appear on both tabs. When you pick a category with past transactions and **Description** is empty, Sure opens a list of up to eight descriptions from matching transactions in accounts you can access. Frequently used descriptions appear first. Ties are sorted by the most recent transaction date.
+
+You can also type in **Description** first. One character is enough to search, including a single Chinese character. Choose a suggestion to fill in the description and its usual category. If you already picked a category, the search stays within it. You can always enter your own description and set the account and amount for this transaction.
+
+For a new **Expense**, **Time** starts at the current hour and minute in your ledger’s time zone when you open the form. You can edit or clear it before saving.
+
 ### Uploading statements
 
 You can keep your bank's statements next to an account and let Sure check its balances against them. Open an account and upload the PDF, CSV or XLSX files in **Statements**, or use **Settings → Statement Vault** to upload first and link later.

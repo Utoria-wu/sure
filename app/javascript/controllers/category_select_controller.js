@@ -19,7 +19,6 @@ export default class extends Controller {
     "groupTemplate",
     "groupList",
     "clear",
-    "allDirections",
     "createAsSubcategory",
     "parentPicker",
     "parentPickerLabel",
@@ -50,7 +49,6 @@ export default class extends Controller {
       this.nature = this.element.closest("form").elements.namedItem("entry[nature]")?.value || "outflow";
       this.directions = this.directionsValue;
       this.applyOrder();
-      if (!this.allowsCategory(this.hiddenInputTarget.value)) this.allDirectionsTarget.checked = true;
       this.open(false);
     }
   }
@@ -71,20 +69,15 @@ export default class extends Controller {
   }
 
   allowsCategory(id) {
-    if (!this.inlineValue || this.allDirectionsTarget.checked) return true;
+    if (!this.inlineValue) return true;
     const direction = this.directions[id];
     return !direction || direction === this.nature;
   }
 
   switchNature(event) {
-    if (!this.inlineValue || event.target.closest("form") !== this.element.closest("form")) return;
+    if (!this.inlineValue || this.disabledValue || event.target.closest("form") !== this.element.closest("form")) return;
     this.nature = event.detail.nature;
     this.applyOrder();
-    this.allDirectionsTarget.checked = false;
-    this.changeScope();
-  }
-
-  changeScope() {
     if (!this.allowsCategory(this.hiddenInputTarget.value)) {
       this.selectOption(this.optionTargets.find((option) => !option.dataset.categoryId));
     }

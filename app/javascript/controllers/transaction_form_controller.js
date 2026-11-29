@@ -6,8 +6,21 @@ export default class extends ExchangeRateFormController {
     ...ExchangeRateFormController.targets,
     "account",
     "currency",
+    "time",
     "idempotencyKey"
   ];
+
+  updateDefaultTime(event) {
+    if (!this.hasTimeTarget) return;
+    const field = this.timeTarget;
+    if (field.dataset.defaultExpenseTime) {
+      field.value = event.detail.nature === "outflow" ? field.dataset.defaultExpenseTime : "";
+    }
+  }
+
+  keepEnteredTime(event) {
+    delete event.currentTarget.dataset.defaultExpenseTime;
+  }
 
   // Two independent restoration paths can hand a user this exact page - and
   // its hidden idempotency field - back without a server round trip: Turbo's

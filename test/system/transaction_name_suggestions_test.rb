@@ -54,10 +54,12 @@ class TransactionNameSuggestionsTest < ApplicationSystemTestCase
     visit new_transaction_url(account_id: accounts(:depository).id)
     fill_in "Search categories", with: "Income"
     find_field("Search categories").send_keys(:enter)
-    select_starbucks
+    search_starbucks
+    assert_no_selector ".hw-combobox [role='option']", text: "Starbucks"
     assert_category categories(:income)
 
     choose_category nil
+    fill_in "entry_name", with: ""
     select_starbucks
     assert_category nil
   end

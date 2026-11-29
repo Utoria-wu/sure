@@ -580,7 +580,17 @@ class TransactionsController < ApplicationController
     transactions = Current.family.transactions.merge(Account.accessible_by(Current.user)).where.not(entries: { name: unknown_names })
     query = params[:q].to_s.strip
 
-    @suggestions = if query.length < Transaction::MIN_LENGTH_FOR_NAME_SUGGESTION
+    nature = params[:nature].presence_in(%w[inflow outflow])
+    @suggestions = if nature
+      history = transactions.where(transfer_id: nil).where.not(entries: { name: [ nil, "" ] })
+      history = nature == "inflow" ? history.where("entries.amount < 0") : history.where("entries.amount > 0")
+      history = history.where(category_id: params[:category_id]) if params[:category_id].present?
+      if query.present? || params[:category_id].present? || Current.family.auto_generate_transaction_names?
+        history.name_suggestions_for(query, minimum_length: 0)
+      else
+        []
+      end
+    elsif query.length < Transaction::MIN_LENGTH_FOR_NAME_SUGGESTION
       names = recent_transaction_names.select { |name| name.downcase.include?(query.downcase) }
       transactions.name_suggestions_for_names(names)
     else

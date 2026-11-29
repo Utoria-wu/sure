@@ -425,9 +425,9 @@ class Transaction < ApplicationRecord
   # Past transaction names resembling the given query, each paired with the category most
   # commonly used for that exact name. Powers the "Libellé" autocomplete in the new
   # transaction form — call on a family-scoped relation, e.g. `family.transactions.name_suggestions_for(query)`.
-  def self.name_suggestions_for(query, limit: 8)
+  def self.name_suggestions_for(query, limit: 8, minimum_length: MIN_LENGTH_FOR_NAME_SUGGESTION)
     sanitized_query = query.to_s.strip
-    return [] if sanitized_query.length < MIN_LENGTH_FOR_NAME_SUGGESTION
+    return [] if sanitized_query.length < minimum_length
 
     # distinct(false) cancels any DISTINCT inherited from the caller's scope (e.g.
     # Account.accessible_by's left_joins(:account_shares).distinct) — Postgres rejects
@@ -447,7 +447,7 @@ class Transaction < ApplicationRecord
       .distinct(false)
       .where("entries.name ILIKE ?", "%#{sanitize_sql_like(sanitized_query)}%")
       .group("entries.name")
-      .order(Arel.sql("COUNT(DISTINCT transactions.id) DESC"))
+      .order(Arel.sql("COUNT(DISTINCT transactions.id) DESC, MAX(entries.date) DESC, entries.name ASC"))
       .limit(limit)
       .pluck(Arel.sql("entries.name"))
 
