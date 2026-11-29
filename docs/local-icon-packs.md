@@ -17,3 +17,5 @@ docker cp sure-web:/rails/public/icost-account-icons public/
 ```
 
 Use asset packs you have permission to use. Keep the assets and catalogs local. They are excluded from Git.
+
+For the 94-category iCost Linear mapping, see the [Chinese migration and verification guide](icost-category-icon-restore.md).
